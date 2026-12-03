@@ -66,6 +66,7 @@ export function createGame(): Game {
   const game: Game = {
     blocks: [],
     items: [],
+    rowsSinceSparse: 0,
     balls: [],
     launcherX: LOGICAL_WIDTH / 2,
     round: 1,
@@ -195,7 +196,7 @@ function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
     } else {
       reflect(ball.dir, hit.normal, ball.dir);
       if (hit.block) {
-        const { affected, destroyed } = applyHit(game.blocks, hit.block, ball.spec);
+        const { affected, destroyed } = applyHit(game.blocks, hit.block, ball.spec, game.round);
         addDestroyed(game.score, destroyed);
         game.impacts.push({
           kind: 'hit',

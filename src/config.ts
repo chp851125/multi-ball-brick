@@ -80,14 +80,28 @@ export const BLOCK_GAP = 4;
 export const BLOCKS_PER_ROW = [
   { fromRound: 1, min: 2, max: 4 },
   { fromRound: 20, min: 3, max: 4 },
-  { fromRound: 50, min: 4, max: 5 },
+  { fromRound: 50, min: 3, max: 5 },
 ] as const;
+/**
+ * 平衡:稀疏排。這一排只放少量方塊,留出缺口讓球有機會打到上方連續反彈。
+ * 起始回合後,每排有 chance 的機率是稀疏排;連續 maxGap 排都不是時,下一排一定是。
+ */
+export const SPARSE_ROW = { fromRound: 20, chance: 0.2, maxGap: 4, blocks: 2 } as const;
 /** 平衡:方塊血量 = 回合數 × 此倍率(另有後期加成) */
 export const BLOCK_HP_PER_ROUND = 1;
 /** 平衡:超過這個回合後,血量倍率開始逐回合增加,後期方塊才不會太軟 */
 export const LATE_HP_START_ROUND = 20;
-/** 平衡:超過起始回合後,每回合血量倍率增加多少(0.02 時:第 50 回合 1.6 倍、第 100 回合 2.6 倍) */
+/** 平衡:超過起始回合後,每回合血量倍率增加多少(0.02 時:第 50 回合 1.6 倍) */
 export const LATE_HP_GROWTH = 0.02;
+/** 平衡:倍率加成只到這個回合;之後血量改為固定每回合增加,避免數字暴增 */
+export const LATE_HP_END_ROUND = 50;
+/** 平衡:超過上面的回合後,每回合基礎血量增加多少(1 時:第 50 回合 80、第 100 回合 130) */
+export const END_HP_PER_ROUND = 1;
+/**
+ * 平衡:超過 LATE_HP_START_ROUND 後,每個方塊有這個機率是低倍率方塊(血量 = 回合數 × BLOCK_HP_PER_ROUND,
+ * 不套後期加成、不加倍),後期才不會整排都打不動。與 DOUBLE_HP_CHANCE 合計不可超過 1。
+ */
+export const LOW_HP_CHANCE = 0.25;
 /** 平衡:方塊血量加倍的機率(0~1) */
 export const DOUBLE_HP_CHANCE = 0.2;
 /** 平衡:加倍方塊的血量倍率 */
@@ -97,10 +111,12 @@ export const DOUBLE_HP_MULTIPLIER = 2;
 export const SPECIAL_ITEM_INTERVAL = 5;
 /** 特效「+」出現的固定順序,走完一輪從頭開始 */
 export const SPECIAL_BALL_CYCLE = ['heavy', 'adjacent', 'column', 'row'] as const;
-/** 第 1 輪的效果值。重擊:撞到的方塊受到的傷害;其他:波及方塊受到的額外傷害 */
+/** 第 1 輪的效果值。重擊:撞到的方塊受到的最低傷害;其他:波及方塊受到的額外傷害 */
 export const SPECIAL_BASE_POWER = { heavy: 2, adjacent: 1, column: 1, row: 1 } as const;
-/** 每循環一輪,效果值增加多少 */
+/** 每循環一輪,效果值增加多少(重擊球除外) */
 export const SPECIAL_POWER_GROWTH = 1;
+/** 重擊球傷害隨目前回合成長:回合數 ÷ 此值(捨去小數)+ 1,不低於 SPECIAL_BASE_POWER.heavy */
+export const HEAVY_ROUNDS_PER_DAMAGE = 10;
 /** 球與「+」道具的顏色 */
 export const BALL_TYPE_COLORS = {
   normal: '#FFFFFF',

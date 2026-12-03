@@ -7,11 +7,15 @@ import {
   CELL_WIDTH,
   DOUBLE_HP_CHANCE,
   DOUBLE_HP_MULTIPLIER,
+  END_HP_PER_ROUND,
   GRID_COLUMNS,
   GRID_ROWS,
   GRID_TOP,
+  LATE_HP_END_ROUND,
   LATE_HP_GROWTH,
   LATE_HP_START_ROUND,
+  LOW_HP_CHANCE,
+  SPARSE_ROW,
 } from './config';
 import { itemSpecForRound } from './ballTypes';
 import { createItem, moveItemDown, type Item } from './items';
@@ -31,6 +35,8 @@ export interface Block {
 export interface Board {
   blocks: Block[];
   items: Item[];
+  /** 距離上一個稀疏排已經新增了幾排 */
+  rowsSinceSparse: number;
 }
 
 const rowTop = (row: number): number => GRID_TOP + row * CELL_HEIGHT;
@@ -49,9 +55,24 @@ function createBlock(column: number, row: number, hp: number): Block {
 }
 
 function blockHp(round: number): number {
-  const late = 1 + Math.max(0, round - LATE_HP_START_ROUND) * LATE_HP_GROWTH;
-  const base = Math.max(1, Math.round(round * BLOCK_HP_PER_ROUND * late));
-  return Math.random() < DOUBLE_HP_CHANCE ? Math.round(base * DOUBLE_HP_MULTIPLIER) : base;
+  const curved = Math.min(round, LATE_HP_END_ROUND);
+  const late = 1 + Math.max(0, curved - LATE_HP_START_ROUND) * LATE_HP_GROWTH;
+  const extra = Math.max(0, round - LATE_HP_END_ROUND) * END_HP_PER_ROUND;
+  const base = Math.max(1, Math.round(curved * BLOCK_HP_PER_ROUND * late + extra));
+  // 同一次抽籤分三種:低倍率(只在後期)、加倍、一般
+  const roll = Math.random();
+  if (round > LATE_HP_START_ROUND && roll < LOW_HP_CHANCE) {
+    return Math.round(round * BLOCK_HP_PER_ROUND);
+  }
+  return roll >= 1 - DOUBLE_HP_CHANCE ? Math.round(base * DOUBLE_HP_MULTIPLIER) : base;
+}
+
+/** 決定這一排是不是稀疏排,並更新計數 */
+function takeSparseRow(board: Board, round: number): boolean {
+  if (round < SPARSE_ROW.fromRound) return false;
+  const sparse = board.rowsSinceSparse >= SPARSE_ROW.maxGap || Math.random() < SPARSE_ROW.chance;
+  board.rowsSinceSparse = sparse ? 0 : board.rowsSinceSparse + 1;
+  return sparse;
 }
 
 function blockCount(round: number): number {
@@ -64,7 +85,8 @@ function blockCount(round: number): number {
 export function spawnRow(board: Board, round: number): void {
   const itemColumn = Math.floor(Math.random() * GRID_COLUMNS);
   let cellsLeft = GRID_COLUMNS - 1;
-  let blocksLeft = Math.min(blockCount(round), cellsLeft);
+  const wanted = takeSparseRow(board, round) ? SPARSE_ROW.blocks : blockCount(round);
+  let blocksLeft = Math.min(wanted, cellsLeft);
   for (let column = 0; column < GRID_COLUMNS; column++) {
     if (column === itemColumn) {
       board.items.push(createItem(column, rowTop(0), itemSpecForRound(round)));
