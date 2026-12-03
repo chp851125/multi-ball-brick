@@ -35,7 +35,12 @@ export function setupDrag(canvas: HTMLCanvasElement, handlers: DragHandlers): vo
     cancel();
     // 按在按鈕上是要按按鈕,不開始瞄準
     if (event.target instanceof Element && event.target.closest('button')) return;
-    if (handlers.onStart()) drag = { id: event.pointerId, start: pointOf(event) };
+    if (!handlers.onStart()) return;
+    drag = { id: event.pointerId, start: pointOf(event) };
+    // 滑鼠:擋掉瀏覽器自己的文字選取與拖放,避免中途搶走指標事件。觸控維持原行為
+    if (event.pointerType === 'mouse') event.preventDefault();
+    // 拖到畫布或視窗外仍持續收到事件
+    canvas.setPointerCapture(event.pointerId);
   });
   window.addEventListener('pointermove', (event) => {
     if (drag?.id !== event.pointerId) return;
