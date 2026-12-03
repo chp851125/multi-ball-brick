@@ -25,30 +25,53 @@ export function moveAim(drag: AimDrag, origin: Point, pointer: Point): void {
   drag.angle = Math.min(Math.max(Math.atan2(up, dx), MIN_ANGLE), Math.PI - MIN_ANGLE);
 }
 
-export function directionOf(angle: number): Point {
-  return { x: Math.cos(angle), y: -Math.sin(angle) };
+export function directionOf(angle: number, out: Point = { x: 0, y: 0 }): Point {
+  out.x = Math.cos(angle);
+  out.y = -Math.sin(angle);
+  return out;
 }
 
 export interface AimPath {
-  /** 虛線的折點,依序為發射點、各個反彈點、終點(都是球心位置) */
+  /** 虛線的折點,依序為發射點、各個反彈點、終點(都是球心位置)。固定大小,重複使用 */
   points: Point[];
+  /** 本次預測實際用到的折點數 */
+  count: number;
 }
+
+export function createAimPath(): AimPath {
+  // 發射點 + 每次反彈一點 + 終點
+  return { points: Array.from({ length: AIM_MAX_BOUNCES + 2 }, () => ({ x: 0, y: 0 })), count: 0 };
+}
+
+const heading: Point = { x: 0, y: 0 };
 
 /**
  * 沿實際球路預測:撞牆就反彈繼續,直到第一次碰到方塊、落到底線或超過反彈上限。
  * 碰撞與反彈跟實際飛行共用 castBall 與 reflect;道具不參與碰撞,所以不會擋住虛線。
+ * 結果寫進 path。
  */
-export function predictPath(origin: Point, dir: Point, blocks: readonly Block[]): AimPath {
-  const points = [origin];
-  let from = origin;
-  let heading = dir;
+export function predictPath(
+  origin: Point,
+  dir: Point,
+  blocks: readonly Block[],
+  path: AimPath,
+): AimPath {
+  const { points } = path;
+  let from = points[0];
+  from.x = origin.x;
+  from.y = origin.y;
+  path.count = 1;
+  heading.x = dir.x;
+  heading.y = dir.y;
   for (let bounces = 0; bounces <= AIM_MAX_BOUNCES; bounces++) {
     const hit = castBall(from, heading, Infinity, blocks);
     if (!hit) break;
-    from = { x: from.x + heading.x * hit.distance, y: from.y + heading.y * hit.distance };
-    points.push(from);
+    const to = points[path.count++];
+    to.x = from.x + heading.x * hit.distance;
+    to.y = from.y + heading.y * hit.distance;
+    from = to;
     if (hit.block || hit.floor) break;
-    heading = reflect(heading, hit.normal);
+    reflect(heading, hit.normal, heading);
   }
-  return { points };
+  return path;
 }

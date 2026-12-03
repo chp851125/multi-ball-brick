@@ -47,7 +47,7 @@ export const AIM_LINE_WIDTH = 2;
 
 /** 單一模擬步長上限(秒),讓多顆球的撞擊順序接近真實 */
 export const MAX_SIM_STEP = 1 / 120;
-/** 每個影格最多補算的時間(秒),避免切回分頁時一次跳太遠 */
+/** 每個影格的時間差上限(秒,0.05 = 50ms):卡頓或切回分頁時不會一次跳太遠 */
 export const MAX_FRAME_TIME = 0.05;
 /** 單顆球在一個步長內最多處理的反彈次數 */
 export const MAX_BOUNCES_PER_STEP = 16;
@@ -117,8 +117,13 @@ export const BLOCK_TIERS = [
   { maxHp: 80, stroke: '#22E6FF', fill: '#0C2C48' },
   { maxHp: Infinity, stroke: '#FF3B6B', fill: '#440F24' },
 ] as const;
-export const blockTier = (hp: number): (typeof BLOCK_TIERS)[number] =>
-  BLOCK_TIERS.find((tier) => hp <= tier.maxHp) ?? BLOCK_TIERS[BLOCK_TIERS.length - 1];
+export function blockTier(hp: number): (typeof BLOCK_TIERS)[number] {
+  // 每個影格、每個方塊都會呼叫,用迴圈避免配置閉包
+  for (let i = 0; i < BLOCK_TIERS.length; i++) {
+    if (hp <= BLOCK_TIERS[i].maxHp) return BLOCK_TIERS[i];
+  }
+  return BLOCK_TIERS[BLOCK_TIERS.length - 1];
+}
 
 /** 特效球命中表現:持續時間(秒)、閃色與色條的起始不透明度(之後線性淡出) */
 export const HIT_EFFECT_DURATION = 0.15;
@@ -151,6 +156,10 @@ export const DEBUG_AIM_Y = FLOOR_Y - 36;
 /** 球種除錯資訊畫在底線下方左側,避免蓋住方塊 */
 export const DEBUG_BALLS_Y = FLOOR_Y + 18;
 export const DEBUG_LINE_HEIGHT = 15;
+/** 效能資訊(FPS、耗時)畫在瞄準角度上方 */
+export const DEBUG_PERF_Y = DEBUG_AIM_Y - DEBUG_LINE_HEIGHT;
+/** FPS 與平均、最大耗時的統計區間(秒) */
+export const PERF_WINDOW = 0.5;
 /** 球種除錯資訊的左緣 */
 export const DEBUG_BALLS_X = 108;
 
