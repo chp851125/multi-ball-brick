@@ -41,7 +41,7 @@ export const MIN_LAUNCH_ANGLE_DEG = 10;
 /** 反彈後角度下限(度,撞牆與撞方塊都套用):避免在左右牆間近乎水平地彈不下來 */
 export const MIN_BOUNCE_ANGLE_DEG = 5;
 /** 瞄準虛線最多畫幾次撞牆反彈;超過就停在最後一段的終點 */
-export const AIM_MAX_BOUNCES = 2;
+export const AIM_MAX_BOUNCES = 1;
 export const AIM_DASH = [4, 7];
 export const AIM_LINE_WIDTH = 2;
 
@@ -68,10 +68,21 @@ export const CELL_HEIGHT = (FLOOR_Y - GRID_TOP) / GRID_ROWS;
 /** 相鄰方塊之間的空隙,需小於球的直徑,球才不會鑽過去 */
 export const BLOCK_GAP = 4;
 
-/** 平衡:新增一排時,道具以外的每一格出現方塊的機率(0~1) */
-export const BLOCK_SPAWN_CHANCE = 0.5;
-/** 平衡:方塊血量 = 回合數 × 此倍率 */
+/**
+ * 平衡:新增一排的方塊數量(不含道具),依回合分段,每段在 min~max 間平均抽取。
+ * 取回合數 >= fromRound 的最後一段;max 不可超過 GRID_COLUMNS - 1。
+ */
+export const BLOCKS_PER_ROW = [
+  { fromRound: 1, min: 2, max: 4 },
+  { fromRound: 20, min: 3, max: 4 },
+  { fromRound: 50, min: 4, max: 5 },
+] as const;
+/** 平衡:方塊血量 = 回合數 × 此倍率(另有後期加成) */
 export const BLOCK_HP_PER_ROUND = 1;
+/** 平衡:超過這個回合後,血量倍率開始逐回合增加,後期方塊才不會太軟 */
+export const LATE_HP_START_ROUND = 20;
+/** 平衡:超過起始回合後,每回合血量倍率增加多少(0.02 時:第 50 回合 1.6 倍、第 100 回合 2.6 倍) */
+export const LATE_HP_GROWTH = 0.02;
 /** 平衡:方塊血量加倍的機率(0~1) */
 export const DOUBLE_HP_CHANCE = 0.2;
 /** 平衡:加倍方塊的血量倍率 */
@@ -167,7 +178,7 @@ export const COLORS = {
   background: '#0B0F2A',
   floorLine: '#22E6FF',
   gridLine: '#1E6BFF',
-  launcher: '#FFE94A',
+  launcher: '#FFFFFF',
   aimLine: '#22E6FF',
   blockText: '#FFFFFF',
   itemFill: '#050818',

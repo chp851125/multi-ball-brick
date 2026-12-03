@@ -2,7 +2,7 @@
 import {
   BLOCK_GAP,
   BLOCK_HP_PER_ROUND,
-  BLOCK_SPAWN_CHANCE,
+  BLOCKS_PER_ROW,
   CELL_HEIGHT,
   CELL_WIDTH,
   DOUBLE_HP_CHANCE,
@@ -10,6 +10,8 @@ import {
   GRID_COLUMNS,
   GRID_ROWS,
   GRID_TOP,
+  LATE_HP_GROWTH,
+  LATE_HP_START_ROUND,
 } from './config';
 import { itemSpecForRound } from './ballTypes';
 import { createItem, moveItemDown, type Item } from './items';
@@ -47,18 +49,33 @@ function createBlock(column: number, row: number, hp: number): Block {
 }
 
 function blockHp(round: number): number {
-  const base = Math.max(1, Math.round(round * BLOCK_HP_PER_ROUND));
+  const late = 1 + Math.max(0, round - LATE_HP_START_ROUND) * LATE_HP_GROWTH;
+  const base = Math.max(1, Math.round(round * BLOCK_HP_PER_ROUND * late));
   return Math.random() < DOUBLE_HP_CHANCE ? Math.round(base * DOUBLE_HP_MULTIPLIER) : base;
 }
 
-/** 在最上方新增一排:一格固定是加球道具(特效回合改為特效「+」),其餘各自依機率放方塊 */
+function blockCount(round: number): number {
+  let range: (typeof BLOCKS_PER_ROW)[number] = BLOCKS_PER_ROW[0];
+  for (const tier of BLOCKS_PER_ROW) if (round >= tier.fromRound) range = tier;
+  return range.min + Math.floor(Math.random() * (range.max - range.min + 1));
+}
+
+/** 在最上方新增一排:一格固定是加球道具(特效回合改為特效「+」),方塊隨機分布在其餘格子 */
 export function spawnRow(board: Board, round: number): void {
   const itemColumn = Math.floor(Math.random() * GRID_COLUMNS);
+  let cellsLeft = GRID_COLUMNS - 1;
+  let blocksLeft = Math.min(blockCount(round), cellsLeft);
   for (let column = 0; column < GRID_COLUMNS; column++) {
-    if (column === itemColumn) board.items.push(createItem(column, rowTop(0), itemSpecForRound(round)));
-    else if (Math.random() < BLOCK_SPAWN_CHANCE) {
-      board.blocks.push(createBlock(column, 0, blockHp(round)));
+    if (column === itemColumn) {
+      board.items.push(createItem(column, rowTop(0), itemSpecForRound(round)));
+      continue;
     }
+    // 依「還要放幾個 / 還剩幾格」抽選,數量剛好且各格機會相同
+    if (Math.random() * cellsLeft < blocksLeft) {
+      board.blocks.push(createBlock(column, 0, blockHp(round)));
+      blocksLeft -= 1;
+    }
+    cellsLeft -= 1;
   }
 }
 
