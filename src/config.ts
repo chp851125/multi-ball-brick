@@ -87,26 +87,20 @@ export const BLOCKS_PER_ROW = [
  * 起始回合後,每排有 chance 的機率是稀疏排;連續 maxGap 排都不是時,下一排一定是。
  */
 export const SPARSE_ROW = { fromRound: 20, chance: 0.2, maxGap: 4, blocks: 2 } as const;
-/** 平衡:方塊血量 = 回合數 × 此倍率(另有後期加成) */
+/** 平衡:方塊基礎血量 = 回合數 × 此值 */
 export const BLOCK_HP_PER_ROUND = 1;
-/** 平衡:超過這個回合後,血量倍率開始逐回合增加,後期方塊才不會太軟 */
+/** 平衡:超過這個回合後,血量改用下面的分級倍率 */
 export const LATE_HP_START_ROUND = 20;
-/** 平衡:超過起始回合後,每回合血量倍率增加多少(0.02 時:第 50 回合 1.6 倍) */
-export const LATE_HP_GROWTH = 0.02;
-/** 平衡:倍率加成只到這個回合;之後血量改為固定每回合增加,避免數字暴增 */
-export const LATE_HP_END_ROUND = 50;
-/** 平衡:超過上面的回合後,每回合基礎血量增加多少(1 時:第 50 回合 80、第 100 回合 130) */
-export const END_HP_PER_ROUND = 1;
 /**
  * 平衡:超過 LATE_HP_START_ROUND 後,每個方塊依 chance 抽一個等級,血量 = 基礎血量 × min~max 間的隨機倍率。
- * 各級 chance 合計需為 1。
+ * 各級 chance 合計需為 1。倍率不低於 1。
  */
 export const LATE_HP_TIERS = [
-  { chance: 0.1, min: 0.65, max: 0.75 }, // 低
-  { chance: 0.2, min: 0.75, max: 0.95 }, // 較低
-  { chance: 0.4, min: 0.95, max: 1.15 }, // 一般
-  { chance: 0.2, min: 1.2, max: 1.5 }, // 較高
-  { chance: 0.1, min: 1.7, max: 2 }, // 高
+  { chance: 0.1, min: 1, max: 1.1 }, // 低
+  { chance: 0.2, min: 1.1, max: 1.3 }, // 較低
+  { chance: 0.4, min: 1.3, max: 1.5 }, // 一般
+  { chance: 0.2, min: 1.5, max: 1.7 }, // 較高
+  { chance: 0.1, min: 1.8, max: 2 }, // 高
 ] as const;
 /** 平衡:LATE_HP_START_ROUND 以前,方塊血量加倍的機率(0~1) */
 export const DOUBLE_HP_CHANCE = 0.2;

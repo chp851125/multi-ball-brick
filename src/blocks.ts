@@ -7,12 +7,9 @@ import {
   CELL_WIDTH,
   DOUBLE_HP_CHANCE,
   DOUBLE_HP_MULTIPLIER,
-  END_HP_PER_ROUND,
   GRID_COLUMNS,
   GRID_ROWS,
   GRID_TOP,
-  LATE_HP_END_ROUND,
-  LATE_HP_GROWTH,
   LATE_HP_START_ROUND,
   LATE_HP_TIERS,
   SPARSE_ROW,
@@ -55,10 +52,7 @@ function createBlock(column: number, row: number, hp: number): Block {
 }
 
 function blockHp(round: number): number {
-  const curved = Math.min(round, LATE_HP_END_ROUND);
-  const late = 1 + Math.max(0, curved - LATE_HP_START_ROUND) * LATE_HP_GROWTH;
-  const extra = Math.max(0, round - LATE_HP_END_ROUND) * END_HP_PER_ROUND;
-  const base = Math.max(1, Math.round(curved * BLOCK_HP_PER_ROUND * late + extra));
+  const base = Math.max(1, Math.round(round * BLOCK_HP_PER_ROUND));
   if (round > LATE_HP_START_ROUND) return Math.round(base * lateMultiplier());
   return Math.random() < DOUBLE_HP_CHANCE ? Math.round(base * DOUBLE_HP_MULTIPLIER) : base;
 }
