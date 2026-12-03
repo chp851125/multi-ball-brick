@@ -8,6 +8,7 @@ import { setupGameOver } from './gameOver';
 import type { Point } from './geometry';
 import { addHitEffects, clearHitEffects, updateHitEffects, type HitEffects } from './hitEffects';
 import { preventBrowserGestures, setupDrag } from './input';
+import { setupMenu } from './menu';
 import { setupMuteButton } from './muteButton';
 import { clearParticles, createParticles, emitImpacts, updateParticles } from './particles';
 import { createPerf, recordFrame } from './perf';
@@ -45,6 +46,7 @@ const skillButton = setupSkillButton(() => {
   emitImpacts(particles, removed.map((block) => ({ kind: 'destroy', block })));
   requestFrame();
 });
+const menu = setupMenu(() => requestFrame());
 const particles = createParticles();
 const hitEffects: HitEffects = [];
 /** 目前的拖曳狀態;pointermove 只更新這裡,預測留到繪製時才算 */
@@ -121,7 +123,7 @@ ctx = setupCanvas(canvas, stage, draw);
 draw();
 setupDrag(canvas, {
   onStart: (start) => {
-    if (!canAim(game)) return false;
+    if (menu.isOpen() || !canAim(game)) return false;
     // 按下的當下就朝那個位置瞄準
     aim = { angle: null };
     moveAim(aim, launchPoint(game), start);

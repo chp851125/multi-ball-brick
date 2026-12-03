@@ -155,6 +155,94 @@ body {
   touch-action: none;
 }
 
+#menu {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+    calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  background: #0b0f2a;
+  color: #d8f7ff;
+  font-family: system-ui, sans-serif;
+}
+
+#menu-home,
+#menu-rules {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  max-width: 360px;
+  min-height: 0;
+}
+
+/* display: flex 會蓋掉 hidden 屬性,需要另外寫 */
+#menu[hidden],
+#menu-home[hidden],
+#menu-rules[hidden] {
+  display: none;
+}
+
+#menu h1 {
+  margin-bottom: 28px;
+  color: #22e6ff;
+  /* 一行放得下:字級跟著可用寬度縮放 */
+  font-size: min(8vw, 34px);
+  letter-spacing: 1px;
+}
+
+#menu h2 {
+  color: #ff4fa3;
+}
+
+#menu button {
+  min-width: 200px;
+  padding: 14px 36px;
+  border: 2px solid #22e6ff;
+  border-radius: 8px;
+  background: transparent;
+  color: #d8f7ff;
+  font: bold 18px system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#menu #start {
+  border-color: #ffe94a;
+  color: #ffe94a;
+}
+
+/* 規則內容放不下時只捲動這一塊,返回按鈕固定在下面 */
+#rules {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+#rules * {
+  touch-action: pan-y;
+}
+
+#rules h3 {
+  margin: 14px 0 4px;
+  color: #22e6ff;
+  font-size: 16px;
+}
+
+#rules h3:first-child {
+  margin-top: 0;
+}
+
+#rules ul {
+  list-style: none;
+}
+
 /*
  * 手機橫放:畫布維持直式比例置中,寬度不夠放兩顆按鈕,
  * 讓按鈕改相對整個可用區域定位,移到畫布左右的空白處。
@@ -189,6 +277,19 @@ body {
   }
 
   #restart {
+    padding: 8px 28px;
+  }
+
+  #menu-home,
+  #menu-rules {
+    gap: 10px;
+  }
+
+  #menu h1 {
+    margin-bottom: 8px;
+  }
+
+  #menu button {
     padding: 8px 28px;
   }
 }

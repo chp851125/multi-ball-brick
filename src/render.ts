@@ -4,6 +4,9 @@ import type { Block } from './blocks';
 import {
   AIM_DASH,
   AIM_LINE_WIDTH,
+  BALL_COUNT_FONT,
+  BALL_COUNT_GAP,
+  BALL_COUNT_MARGIN,
   BALL_RADIUS,
   BALL_REST_Y,
   BALL_TYPE_COLORS,
@@ -74,8 +77,23 @@ export function render(
   for (const { position, spec } of game.balls) {
     drawCircle(ctx, position.x, position.y, BALL_RADIUS, BALL_TYPE_COLORS[spec.type]);
   }
+  drawBallCount(ctx, game);
   drawParticles(ctx, particles);
   if (debug?.aim) drawAimDebug(ctx, debug.aim);
+}
+
+/** 發射點上方的小字:瞄準時是持有球數,發射中是還沒射出的球數,射完就不顯示 */
+function drawBallCount(ctx: CanvasRenderingContext2D, game: Game): void {
+  if (game.over) return;
+  const count = game.queue.length - (game.volley?.launched ?? 0);
+  if (count <= 0) return;
+  // 發射點貼著左右邊時,文字往內挪才不會被切掉
+  const x = Math.min(Math.max(game.launcherX, BALL_COUNT_MARGIN), LOGICAL_WIDTH - BALL_COUNT_MARGIN);
+  ctx.fillStyle = COLORS.hudText;
+  ctx.font = BALL_COUNT_FONT;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`×${count}`, x, BALL_REST_Y - LAUNCHER_RADIUS - BALL_COUNT_GAP);
 }
 
 function drawHorizontalLine(

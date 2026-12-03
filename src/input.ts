@@ -62,7 +62,12 @@ export function setupDrag(canvas: HTMLCanvasElement, handlers: DragHandlers): vo
 
 /** CSS 擋不住的瀏覽器手勢(主要是 iOS Safari 的下拉、雙指與雙擊縮放) */
 export function preventBrowserGestures(): void {
-  const block = (event: Event): void => event.preventDefault();
+  const block = (event: Event): void => {
+    // 標了 data-scroll 的區塊(遊戲規則)要能用手指捲動
+    const scrolling = event.type === 'touchmove' && event.target instanceof Element;
+    if (scrolling && (event.target as Element).closest('[data-scroll]')) return;
+    event.preventDefault();
+  };
   const options: AddEventListenerOptions = { passive: false };
   for (const type of ['touchmove', 'gesturestart', 'dblclick', 'contextmenu', 'selectstart', 'dragstart']) {
     document.addEventListener(type, block, options);
