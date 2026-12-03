@@ -1,5 +1,6 @@
 import './style.css';
 import { beginAim, directionOf, moveAim, predictPath, type AimDrag } from './aim';
+import { createAudio, playImpacts, playSound, setMuted } from './audio';
 import { setupCanvas } from './canvas';
 import { MAX_FRAME_TIME } from './config';
 import { canAim, createGame, fire, launchPoint, resetGame, update } from './game';
@@ -7,6 +8,7 @@ import { setupGameOver } from './gameOver';
 import type { Point } from './geometry';
 import { addHitEffects, clearHitEffects, updateHitEffects, type HitEffects } from './hitEffects';
 import { preventBrowserGestures, setupDrag } from './input';
+import { setupMuteButton } from './muteButton';
 import { clearParticles, createParticles, emitImpacts, updateParticles } from './particles';
 import { render } from './render';
 import { canUseSkill, createSkill, resetSkill, useSkill } from './skill';
@@ -17,6 +19,12 @@ const canvas = document.querySelector<HTMLCanvasElement>('#game');
 if (!stage || !canvas) throw new Error('找不到 #stage 或 #game');
 
 const game = createGame();
+// 要比拖曳與按鈕的監聽更早建立,第一次互動時音訊才會先啟動
+const audio = createAudio();
+setupMuteButton(() => {
+  setMuted(audio, !audio.muted);
+  return audio.muted;
+});
 const debug = new URLSearchParams(window.location.search).has('debug');
 const gameOver = setupGameOver(() => {
   resetGame(game);
@@ -29,6 +37,7 @@ const gameOver = setupGameOver(() => {
 const skill = createSkill();
 const skillButton = setupSkillButton(() => {
   const removed = useSkill(skill, game, canAim(game));
+  if (removed.length > 0) playSound(audio, 'skill');
   emitImpacts(particles, removed.map((block) => ({ kind: 'destroy', block })));
   requestFrame();
 });
@@ -62,10 +71,13 @@ function frame(now: number): void {
     lastFrameTime === null ? 0 : Math.min((now - lastFrameTime) / 1000, MAX_FRAME_TIME);
   updateParticles(particles, deltaTime);
   updateHitEffects(hitEffects, deltaTime);
+  const wasOver = game.over;
   if (game.volley) update(game, deltaTime);
   const impacts = game.impacts.splice(0);
   emitImpacts(particles, impacts);
   addHitEffects(hitEffects, impacts);
+  playImpacts(audio, impacts);
+  if (game.over && !wasOver) playSound(audio, 'gameOver');
   draw();
   if (game.over) gameOver.show(game.round, game.score.total);
   if (game.volley || particles.alive > 0 || hitEffects.length > 0) {
@@ -98,7 +110,10 @@ setupDrag(canvas, {
   },
   onRelease: () => {
     // 已拖回死區(即使畫面還沒重畫)就是取消;否則照畫面上的角度發射
-    if (aim && aim.angle !== null && shownDir) fire(game, shownDir);
+    if (aim && aim.angle !== null && shownDir) {
+      fire(game, shownDir);
+      playSound(audio, 'launch');
+    }
     endAim();
   },
   onCancel: endAim,

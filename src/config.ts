@@ -162,7 +162,7 @@ export const DEBUG_AIM_Y = FLOOR_Y - 36;
 export const DEBUG_BALLS_Y = FLOOR_Y + 18;
 export const DEBUG_LINE_HEIGHT = 15;
 /** 球種除錯資訊的左緣 */
-export const DEBUG_BALLS_X = 84;
+export const DEBUG_BALLS_X = 108;
 
 export const COLORS = {
   background: '#0B0F2A',
@@ -177,3 +177,68 @@ export const COLORS = {
   hudScore: '#FFE94A',
   debugText: '#FFB347',
 } as const;
+
+/** 音效:主音量(0~1)、同時發聲數上限、「球打方塊」音效的最短間隔(毫秒) */
+export const AUDIO_MASTER_VOLUME = 0.25;
+export const AUDIO_MAX_VOICES = 8;
+export const AUDIO_TICK_MIN_INTERVAL_MS = 40;
+/** 音量包絡:起音時間(秒)與衰減終點(指數衰減不能到 0) */
+export const AUDIO_ATTACK = 0.004;
+export const AUDIO_SILENCE = 0.0001;
+/** 球打方塊的音高:剩餘血量越少越高,最多高出此比例;血量在此值以上不再變化 */
+export const AUDIO_TICK_PITCH_RANGE = 0.35;
+export const AUDIO_TICK_PITCH_MAX_HP = 40;
+
+/** 一個音:頻率(Hz,有 to 時滑到該頻率)、長度(秒)、音量(相對主音量) */
+export interface SoundNote {
+  freq: number;
+  to?: number;
+  duration: number;
+  gain: number;
+}
+export interface Sound {
+  wave: OscillatorType;
+  /** 依序播放,共用一個振盪器,所以一個音效只佔一個發聲數 */
+  notes: readonly SoundNote[];
+  /** 發聲數滿時,擠掉最舊的一般音效而不是被丟棄 */
+  priority?: boolean;
+}
+
+const note = (freq: number, duration: number, gain: number, to?: number): SoundNote => ({
+  freq,
+  to,
+  duration,
+  gain,
+});
+
+export const SOUNDS = {
+  launch: { wave: 'triangle', notes: [note(330, 0.07, 0.4, 520)] },
+  tick: { wave: 'sine', notes: [note(1200, 0.025, 0.35)] },
+  pop: { wave: 'sine', notes: [note(420, 0.08, 0.6, 160)] },
+  pickup: { wave: 'triangle', notes: [note(520, 0.12, 0.55, 1040)], priority: true },
+  pickupSpecial: {
+    wave: 'square',
+    notes: [note(660, 0.09, 0.28, 880), note(990, 0.2, 0.3, 1480)],
+    priority: true,
+  },
+  /** 重擊:低沉的撞擊 */
+  heavy: { wave: 'square', notes: [note(150, 0.11, 0.4, 60)] },
+  /** 相鄰:兩下往下的短音 */
+  adjacent: { wave: 'triangle', notes: [note(740, 0.04, 0.45), note(490, 0.06, 0.45)] },
+  /** 直排:往上滑 */
+  column: { wave: 'sawtooth', notes: [note(300, 0.1, 0.22, 1500)] },
+  /** 橫排:同一高音快速兩下 */
+  row: { wave: 'square', notes: [note(1760, 0.035, 0.18), note(1760, 0.06, 0.18)] },
+  skill: {
+    wave: 'sawtooth',
+    notes: [note(120, 0.22, 0.35, 1600), note(1600, 0.18, 0.3, 200)],
+    priority: true,
+  },
+  gameOver: {
+    wave: 'triangle',
+    notes: [note(440, 0.18, 0.6), note(330, 0.18, 0.6), note(220, 0.45, 0.6, 90)],
+    priority: true,
+  },
+} satisfies Record<string, Sound>;
+
+export type SoundName = keyof typeof SOUNDS;
