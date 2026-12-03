@@ -93,7 +93,35 @@ export const ITEM_ARROW_SIZE = 3;
 export const SKILL_USES = 2;
 
 export const BLOCK_LINE_WIDTH = 2;
-export const BLOCK_FONT = 'bold 16px system-ui, sans-serif';
+export const BLOCK_FONT = 'bold 17px system-ui, sans-serif';
+/** 方塊依目前血量區間換色:血量 <= maxHp 的第一個區間 */
+export const BLOCK_TIERS = [
+  { maxHp: 5, stroke: '#FF4FA3', fill: '#35123A' },
+  { maxHp: 10, stroke: '#B45CFF', fill: '#25134A' },
+  { maxHp: 20, stroke: '#FF8A2A', fill: '#3A1E12' },
+  { maxHp: 40, stroke: '#3DFF8F', fill: '#0E3328' },
+  { maxHp: 80, stroke: '#22E6FF', fill: '#0C2C48' },
+  { maxHp: Infinity, stroke: '#FF3B6B', fill: '#440F24' },
+] as const;
+export const blockTier = (hp: number): (typeof BLOCK_TIERS)[number] =>
+  BLOCK_TIERS.find((tier) => hp <= tier.maxHp) ?? BLOCK_TIERS[BLOCK_TIERS.length - 1];
+
+/** 發光:預設關閉。作法是在外框下多畫一圈較寬的半透明線,不用 shadowBlur */
+export const GLOW_DEFAULT = false;
+export const GLOW_ALPHA = 0.28;
+/** 發光外圈比原本的線多出的寬度(球與發射點的半徑增加一半) */
+export const GLOW_SPREAD = 6;
+
+/** 粒子總數上限 */
+export const MAX_PARTICLES = 120;
+export const PARTICLE_SIZE = 3;
+/** 每秒速度衰減比例 */
+export const PARTICLE_DRAG = 3;
+/** 撞擊與消除各噴幾顆、初速(邏輯像素/秒)、壽命(秒) */
+export const PARTICLE_BURSTS = {
+  hit: { count: 3, speed: 90, life: 0.22 },
+  destroy: { count: 10, speed: 150, life: 0.4 },
+} as const;
 
 /** HUD 分三欄(回合、總分、球數),每欄上方小標籤、下方大數字 */
 export const HUD_LABEL_FONT = '13px system-ui, sans-serif';
@@ -101,20 +129,23 @@ export const HUD_VALUE_FONT = 'bold 22px system-ui, sans-serif';
 export const HUD_MARGIN = 12;
 export const HUD_LABEL_Y = 13;
 export const HUD_VALUE_Y = 34;
-export const DEBUG_FONT = '12px monospace';
+export const DEBUG_FONT = '11px monospace';
 export const DEBUG_Y = 53;
 /** 球種除錯資訊畫在底線下方左側,避免蓋住方塊 */
 export const DEBUG_BALLS_Y = FLOOR_Y + 18;
 export const DEBUG_LINE_HEIGHT = 15;
+/** 左下角是發光開關,球種除錯資訊要讓開 */
+export const DEBUG_BALLS_X = 84;
 
 export const COLORS = {
   background: '#0B0F2A',
   floorLine: '#22E6FF',
+  gridLine: '#1E6BFF',
   launcher: '#FFE94A',
   aimLine: '#22E6FF',
-  blockStroke: '#FF4FA3',
-  blockFill: '#2A1640',
-  blockText: '#D8F7FF',
+  blockText: '#FFFFFF',
+  itemFill: '#050818',
+  hudLabel: '#22E6FF',
   hudText: '#D8F7FF',
   hudScore: '#FFE94A',
   debugText: '#FFB347',
