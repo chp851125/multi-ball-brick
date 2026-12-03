@@ -69,6 +69,9 @@ export const ITEM_LINE_WIDTH = 2;
 /** 道具中「+」從中心伸出的長度 */
 export const ITEM_PLUS_SIZE = 5;
 
+/** 技能(消除最下方一排方塊)每局可用次數 */
+export const SKILL_USES = 2;
+
 export const BLOCK_LINE_WIDTH = 2;
 export const BLOCK_FONT = 'bold 16px system-ui, sans-serif';
 

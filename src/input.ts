@@ -33,6 +33,8 @@ export function setupDrag(canvas: HTMLCanvasElement, handlers: DragHandlers): vo
   window.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
     cancel();
+    // 按在按鈕上是要按按鈕,不開始瞄準
+    if (event.target instanceof Element && event.target.closest('button')) return;
     if (handlers.onStart()) drag = { id: event.pointerId, start: pointOf(event) };
   });
   window.addEventListener('pointermove', (event) => {
