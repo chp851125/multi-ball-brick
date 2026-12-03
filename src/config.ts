@@ -63,11 +63,31 @@ export const DOUBLE_HP_CHANCE = 0.2;
 /** 平衡:加倍方塊的血量倍率 */
 export const DOUBLE_HP_MULTIPLIER = 2;
 
+/** 特效球:每幾回合把該排的「+」改成特效「+」 */
+export const SPECIAL_ITEM_INTERVAL = 5;
+/** 特效「+」出現的固定順序,走完一輪從頭開始 */
+export const SPECIAL_BALL_CYCLE = ['heavy', 'adjacent', 'column', 'row'] as const;
+/** 第 1 輪的效果值。重擊:撞到的方塊受到的傷害;其他:波及方塊受到的額外傷害 */
+export const SPECIAL_BASE_POWER = { heavy: 2, adjacent: 1, column: 1, row: 1 } as const;
+/** 每循環一輪,效果值增加多少 */
+export const SPECIAL_POWER_GROWTH = 1;
+/** 球與「+」道具的顏色 */
+export const BALL_TYPE_COLORS = {
+  normal: '#FFFFFF',
+  heavy: '#FFE94A',
+  adjacent: '#FF3B4E',
+  column: '#B45CFF',
+  row: '#1E6BFF',
+} as const;
+
 /** 加球道具 */
 export const ITEM_RADIUS = 11;
 export const ITEM_LINE_WIDTH = 2;
 /** 道具中「+」從中心伸出的長度 */
 export const ITEM_PLUS_SIZE = 5;
+/** 特效道具符號從中心伸出的長度與箭頭大小 */
+export const ITEM_SYMBOL_SIZE = 6;
+export const ITEM_ARROW_SIZE = 3;
 
 /** 技能(消除最下方一排方塊)每局可用次數 */
 export const SKILL_USES = 2;
@@ -80,17 +100,18 @@ export const HUD_MARGIN = 12;
 export const HUD_Y = 22;
 export const DEBUG_FONT = '12px monospace';
 export const DEBUG_Y = 46;
+/** 球種除錯資訊畫在底線下方左側,避免蓋住方塊 */
+export const DEBUG_BALLS_Y = FLOOR_Y + 18;
+export const DEBUG_LINE_HEIGHT = 15;
 
 export const COLORS = {
   background: '#0B0F2A',
   floorLine: '#22E6FF',
-  ball: '#D8F7FF',
   launcher: '#FFE94A',
   aimLine: '#22E6FF',
   blockStroke: '#FF4FA3',
   blockFill: '#2A1640',
   blockText: '#D8F7FF',
-  item: '#FFD23F',
   hudText: '#D8F7FF',
   debugText: '#FFB347',
 } as const;
