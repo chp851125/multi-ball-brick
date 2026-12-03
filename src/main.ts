@@ -4,8 +4,8 @@ import { setupCanvas } from './canvas';
 import { MAX_FRAME_TIME } from './config';
 import { canAim, createGame, fire, launchPoint, resetGame, update } from './game';
 import { setupGameOver } from './gameOver';
-import { setupGlowToggle } from './glow';
 import type { Point } from './geometry';
+import { addHitEffects, clearHitEffects, updateHitEffects, type HitEffects } from './hitEffects';
 import { preventBrowserGestures, setupDrag } from './input';
 import { clearParticles, createParticles, emitImpacts, updateParticles } from './particles';
 import { render } from './render';
@@ -22,6 +22,7 @@ const gameOver = setupGameOver(() => {
   resetGame(game);
   resetSkill(skill);
   clearParticles(particles);
+  clearHitEffects(hitEffects);
   gameOver.hide();
   requestFrame();
 });
@@ -32,7 +33,7 @@ const skillButton = setupSkillButton(() => {
   requestFrame();
 });
 const particles = createParticles();
-const glow = setupGlowToggle(() => requestFrame());
+const hitEffects: HitEffects = [];
 /** 目前的拖曳狀態;pointermove 只更新這裡,預測留到繪製時才算 */
 let aim: AimDrag | null = null;
 /** 畫面上虛線目前顯示的發射方向;放開時就用它發射 */
@@ -44,11 +45,11 @@ let ctx: CanvasRenderingContext2D | undefined;
 function draw(): void {
   shownDir = aim && aim.angle !== null ? directionOf(aim.angle) : null;
   const path = shownDir && predictPath(launchPoint(game), shownDir, game.blocks);
-  if (ctx) render(ctx, game, path, particles, glow.enabled, debug ? { aim } : null);
+  if (ctx) render(ctx, game, path, particles, hitEffects, debug ? { aim } : null);
   skillButton.update(skill.usesLeft, canUseSkill(skill, game, canAim(game)));
 }
 
-/** 只在畫面需要更新時才畫;回合進行中或還有粒子時會自己要求下一個影格 */
+/** 只在畫面需要更新時才畫;回合進行中或還有粒子、命中特效時會自己要求下一個影格 */
 function requestFrame(): void {
   if (frameRequested) return;
   frameRequested = true;
@@ -60,11 +61,14 @@ function frame(now: number): void {
   const deltaTime =
     lastFrameTime === null ? 0 : Math.min((now - lastFrameTime) / 1000, MAX_FRAME_TIME);
   updateParticles(particles, deltaTime);
+  updateHitEffects(hitEffects, deltaTime);
   if (game.volley) update(game, deltaTime);
-  emitImpacts(particles, game.impacts.splice(0));
+  const impacts = game.impacts.splice(0);
+  emitImpacts(particles, impacts);
+  addHitEffects(hitEffects, impacts);
   draw();
   if (game.over) gameOver.show(game.round, game.score.total);
-  if (game.volley || particles.alive > 0) {
+  if (game.volley || particles.alive > 0 || hitEffects.length > 0) {
     lastFrameTime = now;
     requestFrame();
   } else {

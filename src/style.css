@@ -51,9 +51,8 @@ body {
   touch-action: none;
 }
 
-/* 底線下方的兩個按鈕:左下發光開關、右下技能(右手拇指好按),都不蓋到方塊區 */
-#skill,
-#glow {
+/* 技能按鈕在底線下方右側(右手拇指好按),不蓋到方塊區 */
+#skill {
   position: absolute;
   /* 在底線以下的區域(高 60/640 = 9.375%)垂直置中,空間不足時貼齊畫布底部 */
   bottom: max(0px, calc((9.375% - 44px) / 2));
@@ -66,9 +65,6 @@ body {
   font-weight: bold;
   cursor: pointer;
   touch-action: manipulation;
-}
-
-#skill {
   right: 8px;
   min-width: 112px;
   padding: 0 14px;
@@ -79,20 +75,6 @@ body {
   border-color: #4a5275;
   color: #6b739a;
   cursor: default;
-}
-
-#glow {
-  left: 8px;
-  min-width: 68px;
-  padding: 0 8px;
-  border-color: #4a5275;
-  color: #9aa3cc;
-  font-size: 13px;
-}
-
-#glow[aria-pressed='true'] {
-  border-color: #ffe94a;
-  color: #ffe94a;
 }
 
 #game-over {
@@ -159,23 +141,4 @@ body {
   font: bold 18px system-ui, sans-serif;
   cursor: pointer;
   touch-action: manipulation;
-}
-
-/* 發光開啟時:靜態的外圈與文字光暈,不做動畫 */
-.glow #skill:enabled,
-.glow #restart,
-.glow #panel {
-  box-shadow: 0 0 0 4px rgb(34 230 255 / 28%);
-}
-
-.glow #glow {
-  box-shadow: 0 0 0 4px rgb(255 233 74 / 28%);
-}
-
-.glow #panel h1 {
-  text-shadow: 0 0 8px #ff4fa3;
-}
-
-.glow #final-score {
-  text-shadow: 0 0 8px #ffe94a;
 }

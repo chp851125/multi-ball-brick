@@ -18,8 +18,6 @@ import {
   DEBUG_Y,
   FLOOR_LINE_WIDTH,
   FLOOR_Y,
-  GLOW_ALPHA,
-  GLOW_SPREAD,
   HUD_LABEL_FONT,
   HUD_LABEL_Y,
   HUD_MARGIN,
@@ -37,6 +35,7 @@ import {
   blockTier,
 } from './config';
 import type { Game } from './game';
+import { drawHitEffects, type HitEffects } from './hitEffects';
 import type { Item } from './items';
 import { drawParticles, type Particles } from './particles';
 
@@ -45,7 +44,7 @@ export function render(
   game: Game,
   aimPath: AimPath | null,
   particles: Particles,
-  glow: boolean,
+  hitEffects: HitEffects,
   /** null 表示未開 ?debug */
   debug: { aim: AimDrag | null } | null,
 ): void {
@@ -54,32 +53,22 @@ export function render(
 
   // HUD 下緣的細分隔線與底線
   // 分隔線畫在 HUD 內側,線的下緣就是遊戲區上邊界
-  drawHorizontalLine(ctx, PLAY_TOP - 0.5, COLORS.gridLine, 1, glow);
-  drawHorizontalLine(ctx, FLOOR_Y, COLORS.floorLine, FLOOR_LINE_WIDTH, glow);
+  drawHorizontalLine(ctx, PLAY_TOP - 0.5, COLORS.gridLine, 1);
+  drawHorizontalLine(ctx, FLOOR_Y, COLORS.floorLine, FLOOR_LINE_WIDTH);
 
-  drawHud(ctx, game, glow);
+  drawHud(ctx, game);
   if (debug) drawDebug(ctx, game);
-  drawBlocks(ctx, game.blocks, glow);
-  drawItems(ctx, game.items, glow);
-  if (aimPath) drawAimPath(ctx, aimPath, glow);
-  drawCircle(ctx, game.launcherX, BALL_REST_Y, LAUNCHER_RADIUS, COLORS.launcher, glow);
+  drawBlocks(ctx, game.blocks);
+  // 蓋在方塊上、壓在道具與球下面,「+」和球才不會被色條蓋住
+  drawHitEffects(ctx, hitEffects);
+  drawItems(ctx, game.items);
+  if (aimPath) drawAimPath(ctx, aimPath);
+  drawCircle(ctx, game.launcherX, BALL_REST_Y, LAUNCHER_RADIUS, COLORS.launcher);
   for (const { position, spec } of game.balls) {
-    drawCircle(ctx, position.x, position.y, BALL_RADIUS, BALL_TYPE_COLORS[spec.type], glow);
+    drawCircle(ctx, position.x, position.y, BALL_RADIUS, BALL_TYPE_COLORS[spec.type]);
   }
-  drawParticles(ctx, particles, glow);
+  drawParticles(ctx, particles);
   if (debug?.aim) drawAimDebug(ctx, debug.aim);
-}
-
-/** 描目前路徑;開啟發光時先在下面墊一圈較寬的半透明線 */
-function strokeNeon(ctx: CanvasRenderingContext2D, width: number, glow: boolean): void {
-  if (glow) {
-    ctx.globalAlpha = GLOW_ALPHA;
-    ctx.lineWidth = width + GLOW_SPREAD;
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-  ctx.lineWidth = width;
-  ctx.stroke();
 }
 
 function drawHorizontalLine(
@@ -87,16 +76,16 @@ function drawHorizontalLine(
   y: number,
   color: string,
   width: number,
-  glow: boolean,
 ): void {
   ctx.strokeStyle = color;
   ctx.beginPath();
   ctx.moveTo(0, y);
   ctx.lineTo(LOGICAL_WIDTH, y);
-  strokeNeon(ctx, width, glow);
+  ctx.lineWidth = width;
+  ctx.stroke();
 }
 
-function drawBlocks(ctx: CanvasRenderingContext2D, blocks: readonly Block[], glow: boolean): void {
+function drawBlocks(ctx: CanvasRenderingContext2D, blocks: readonly Block[]): void {
   ctx.font = BLOCK_FONT;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -109,20 +98,22 @@ function drawBlocks(ctx: CanvasRenderingContext2D, blocks: readonly Block[], glo
     ctx.strokeStyle = stroke;
     ctx.beginPath();
     ctx.rect(x + inset, y + inset, width - BLOCK_LINE_WIDTH, height - BLOCK_LINE_WIDTH);
-    strokeNeon(ctx, BLOCK_LINE_WIDTH, glow);
+    ctx.lineWidth = BLOCK_LINE_WIDTH;
+    ctx.stroke();
     ctx.fillStyle = COLORS.blockText;
     ctx.fillText(String(hp), x + width / 2, y + height / 2);
   }
 }
 
-function drawItems(ctx: CanvasRenderingContext2D, items: readonly Item[], glow: boolean): void {
+function drawItems(ctx: CanvasRenderingContext2D, items: readonly Item[]): void {
   for (const { x, y, spec } of items) {
     ctx.strokeStyle = BALL_TYPE_COLORS[spec.type];
     ctx.fillStyle = COLORS.itemFill;
     ctx.beginPath();
     ctx.arc(x, y, ITEM_RADIUS, 0, Math.PI * 2);
     ctx.fill();
-    strokeNeon(ctx, ITEM_LINE_WIDTH, glow);
+    ctx.lineWidth = ITEM_LINE_WIDTH;
+    ctx.stroke();
     // 符號另開路徑,填色時才不會把外圈一起填滿
     ctx.beginPath();
     traceItemSymbol(ctx, spec.type, x, y);
@@ -169,7 +160,7 @@ function traceItemSymbol(ctx: CanvasRenderingContext2D, type: BallType, x: numbe
   }
 }
 
-function drawHud(ctx: CanvasRenderingContext2D, game: Game, glow: boolean): void {
+function drawHud(ctx: CanvasRenderingContext2D, game: Game): void {
   const columns: [string, number, CanvasTextAlign, number, string][] = [
     ['回合', game.round, 'left', HUD_MARGIN, COLORS.hudText],
     ['總分', game.score.total, 'center', LOGICAL_WIDTH / 2, COLORS.hudScore],
@@ -183,15 +174,6 @@ function drawHud(ctx: CanvasRenderingContext2D, game: Game, glow: boolean): void
     ctx.fillText(label, x, HUD_LABEL_Y);
     ctx.fillStyle = color;
     ctx.font = HUD_VALUE_FONT;
-    if (glow) {
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = GLOW_ALPHA;
-      ctx.lineWidth = GLOW_SPREAD;
-      ctx.lineJoin = 'round';
-      ctx.strokeText(String(value), x, HUD_VALUE_Y);
-      ctx.globalAlpha = 1;
-      ctx.lineJoin = 'miter';
-    }
     ctx.fillText(String(value), x, HUD_VALUE_Y);
   }
 }
@@ -234,13 +216,14 @@ function drawAimDebug(ctx: CanvasRenderingContext2D, { raw, angle }: AimDrag): v
   ctx.fillText(`[debug] 原始 ${degrees(raw)} / 瞄準 ${degrees(angle)}`, HUD_MARGIN, DEBUG_AIM_Y);
 }
 
-function drawAimPath(ctx: CanvasRenderingContext2D, { points }: AimPath, glow: boolean): void {
+function drawAimPath(ctx: CanvasRenderingContext2D, { points }: AimPath): void {
   ctx.save();
   ctx.strokeStyle = COLORS.aimLine;
   ctx.setLineDash(AIM_DASH);
   ctx.beginPath();
   for (const { x, y } of points) ctx.lineTo(x, y);
-  strokeNeon(ctx, AIM_LINE_WIDTH, glow);
+  ctx.lineWidth = AIM_LINE_WIDTH;
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -250,16 +233,8 @@ function drawCircle(
   y: number,
   radius: number,
   color: string,
-  glow: boolean,
 ): void {
   ctx.fillStyle = color;
-  if (glow) {
-    ctx.globalAlpha = GLOW_ALPHA;
-    ctx.beginPath();
-    ctx.arc(x, y, radius + GLOW_SPREAD / 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fill();
