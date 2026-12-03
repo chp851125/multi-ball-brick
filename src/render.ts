@@ -88,11 +88,10 @@ export function render(
   if (debug?.aim) drawAimDebug(ctx, debug.aim);
 }
 
-/** 發射點上方的小字:瞄準時是持有球數,發射中是還沒射出的球數,射完就不顯示 */
+/** 發射點上方的小字:瞄準時是持有球數,發射中是還沒射出的球數,射完顯示 ×0 */
 function drawBallCount(ctx: CanvasRenderingContext2D, game: Game): void {
   if (game.over) return;
   const count = game.queue.length - (game.volley?.launched ?? 0);
-  if (count <= 0) return;
   // 發射點貼著左右邊時,文字往內挪才不會被切掉
   const x = Math.min(Math.max(game.launcherX, BALL_COUNT_MARGIN), LOGICAL_WIDTH - BALL_COUNT_MARGIN);
   ctx.fillStyle = COLORS.hudText;
