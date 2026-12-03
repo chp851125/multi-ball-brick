@@ -1,5 +1,11 @@
 import type { AimDrag, AimPath } from './aim';
-import { BALL_TYPE_NAMES, itemSpecForRound, nextSpecialRound, type BallType } from './ballTypes';
+import {
+  BALL_TYPE_NAMES,
+  heavyDamage,
+  itemSpecForRound,
+  nextSpecialRound,
+  type BallType,
+} from './ballTypes';
 import type { Block } from './blocks';
 import {
   AIM_DASH,
@@ -226,7 +232,7 @@ function drawDebug(ctx: CanvasRenderingContext2D, game: Game, perf: Perf): void 
     (kind) => `${BALL_TYPE_NAMES[kind]}${game.queue.filter((spec) => spec.type === kind).length}`,
   );
   const lines = [
-    `特效+:回合 ${next} ${BALL_TYPE_NAMES[type]}(${power})`,
+    `特效+:回合 ${next} ${BALL_TYPE_NAMES[type]}(${type === 'heavy' ? heavyDamage(next) : power})`,
     counts.slice(0, 3).join(' '),
     counts.slice(3).join(' '),
   ];
