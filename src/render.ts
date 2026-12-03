@@ -1,4 +1,4 @@
-import type { AimPath } from './aim';
+import type { AimDrag, AimPath } from './aim';
 import { BALL_TYPE_NAMES, itemSpecForRound, nextSpecialRound, type BallType } from './ballTypes';
 import type { Block } from './blocks';
 import {
@@ -10,6 +10,7 @@ import {
   BLOCK_FONT,
   BLOCK_LINE_WIDTH,
   COLORS,
+  DEBUG_AIM_Y,
   DEBUG_BALLS_X,
   DEBUG_BALLS_Y,
   DEBUG_FONT,
@@ -45,7 +46,8 @@ export function render(
   aimPath: AimPath | null,
   particles: Particles,
   glow: boolean,
-  debug: boolean,
+  /** null 表示未開 ?debug */
+  debug: { aim: AimDrag | null } | null,
 ): void {
   ctx.fillStyle = COLORS.background;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
@@ -64,6 +66,7 @@ export function render(
     drawCircle(ctx, position.x, position.y, BALL_RADIUS, BALL_TYPE_COLORS[spec.type], glow);
   }
   drawParticles(ctx, particles, glow);
+  if (debug?.aim) drawAimDebug(ctx, debug.aim);
 }
 
 /** 描目前路徑;開啟發光時先在下面墊一圈較寬的半透明線 */
@@ -217,6 +220,17 @@ function drawDebug(ctx: CanvasRenderingContext2D, game: Game): void {
   lines.forEach((text, index) => {
     ctx.fillText(text, DEBUG_BALLS_X, DEBUG_BALLS_Y + index * DEBUG_LINE_HEIGHT);
   });
+}
+
+/** 拖曳中顯示原始角度與實際瞄準角度(右方 0 度、正上方 90 度),「-」表示取消中 */
+function drawAimDebug(ctx: CanvasRenderingContext2D, { raw, angle }: AimDrag): void {
+  const degrees = (value: number | null): string =>
+    value === null ? '-' : `${((value * 180) / Math.PI).toFixed(1)}°`;
+  ctx.fillStyle = COLORS.debugText;
+  ctx.font = DEBUG_FONT;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(`[debug] 原始 ${degrees(raw)} / 瞄準 ${degrees(angle)}`, HUD_MARGIN, DEBUG_AIM_Y);
 }
 
 function drawAimPath(ctx: CanvasRenderingContext2D, { points }: AimPath, glow: boolean): void {

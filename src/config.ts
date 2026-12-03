@@ -20,14 +20,24 @@ export const LAUNCH_INTERVAL = 0.08;
 /** 球落地與發射時的球心高度 */
 export const BALL_REST_Y = FLOOR_Y - BALL_RADIUS;
 
-/** 瞄準:拖曳距離小於此值視為取消(邏輯像素) */
-export const MIN_DRAG_DISTANCE = 8;
+/** 瞄準死區:拖曳距離小於此值不顯示虛線,放開也不發射(邏輯像素) */
+export const AIM_DEAD_ZONE = 30;
+/** 慢速精調:手指移動慢時,角度變化量乘上的增益(1 = 不精調) */
+export const AIM_FINE_GAIN = 0.35;
+/** 手指速度(邏輯像素/秒)在此值以下用精調增益 */
+export const AIM_SLOW_SPEED = 80;
+/** 手指速度在此值以上增益為 1;兩個速度之間線性過渡 */
+export const AIM_FAST_SPEED = 400;
+/** 手指速度的平滑時間常數(秒),越大越不受抖動影響,但加速時反應越慢 */
+export const AIM_SPEED_SMOOTHING = 0.04;
+/** 計算速度時,兩次指標事件的間隔最多算這麼久(秒),停頓後突然快滑才不會被當成慢速 */
+export const AIM_SPEED_MAX_INTERVAL = 0.05;
 /** 發射角度下限:與水平線的夾角(度) */
 export const MIN_LAUNCH_ANGLE_DEG = 10;
 /** 反彈後角度下限(度):避免撞到方塊角後在兩側牆間近乎水平地彈不下來 */
 export const MIN_BOUNCE_ANGLE_DEG = 5;
 /** 瞄準虛線最多畫幾次撞牆反彈;超過就停在最後一段的終點 */
-export const AIM_MAX_BOUNCES = 4;
+export const AIM_MAX_BOUNCES = 2;
 export const AIM_DASH = [4, 7];
 export const AIM_LINE_WIDTH = 2;
 
@@ -131,6 +141,8 @@ export const HUD_LABEL_Y = 13;
 export const HUD_VALUE_Y = 34;
 export const DEBUG_FONT = '11px monospace';
 export const DEBUG_Y = 53;
+/** 瞄準角度除錯資訊畫在底線上方:最下面那一格在遊戲進行中不會有方塊 */
+export const DEBUG_AIM_Y = FLOOR_Y - 36;
 /** 球種除錯資訊畫在底線下方左側,避免蓋住方塊 */
 export const DEBUG_BALLS_Y = FLOOR_Y + 18;
 export const DEBUG_LINE_HEIGHT = 15;
