@@ -47,7 +47,7 @@ export const LAUNCHER_MOVE_SPEED = 900;
 export const GRID_COLUMNS = 7;
 /** 網格列數(含貼著底線的最下面一格;方塊進到那一格即結束) */
 export const GRID_ROWS = 10;
-/** 網格頂端的 y 座標,上方留給回合數與球數 */
+/** 網格頂端的 y 座標,上方留給回合數、總分與球數 */
 export const GRID_TOP = 60;
 export const CELL_WIDTH = LOGICAL_WIDTH / GRID_COLUMNS;
 export const CELL_HEIGHT = (FLOOR_Y - GRID_TOP) / GRID_ROWS;
@@ -95,11 +95,14 @@ export const SKILL_USES = 2;
 export const BLOCK_LINE_WIDTH = 2;
 export const BLOCK_FONT = 'bold 16px system-ui, sans-serif';
 
-export const HUD_FONT = 'bold 18px system-ui, sans-serif';
+/** HUD 分三欄(回合、總分、球數),每欄上方小標籤、下方大數字 */
+export const HUD_LABEL_FONT = '13px system-ui, sans-serif';
+export const HUD_VALUE_FONT = 'bold 22px system-ui, sans-serif';
 export const HUD_MARGIN = 12;
-export const HUD_Y = 22;
+export const HUD_LABEL_Y = 13;
+export const HUD_VALUE_Y = 34;
 export const DEBUG_FONT = '12px monospace';
-export const DEBUG_Y = 46;
+export const DEBUG_Y = 53;
 /** 球種除錯資訊畫在底線下方左側,避免蓋住方塊 */
 export const DEBUG_BALLS_Y = FLOOR_Y + 18;
 export const DEBUG_LINE_HEIGHT = 15;
@@ -113,5 +116,6 @@ export const COLORS = {
   blockFill: '#2A1640',
   blockText: '#D8F7FF',
   hudText: '#D8F7FF',
+  hudScore: '#FFE94A',
   debugText: '#FFB347',
 } as const;

@@ -60,7 +60,7 @@ function frame(now: number): void {
     lastFrameTime = now;
   }
   draw();
-  if (game.over) gameOver.show(game.round);
+  if (game.over) gameOver.show(game.round, game.score.total);
   if (game.volley) requestFrame();
   else lastFrameTime = null;
 }

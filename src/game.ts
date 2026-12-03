@@ -14,6 +14,7 @@ import { applyHit } from './effects';
 import type { Point } from './geometry';
 import { collectItems } from './items';
 import { castBall, reflect } from './physics';
+import { addDestroyed, createScore, type Score } from './score';
 
 export interface Ball {
   position: Point;
@@ -37,8 +38,9 @@ export interface Game extends Board {
   balls: Ball[];
   /** 發射點圓點目前的 x */
   launcherX: number;
-  /** 目前回合數,也是分數 */
+  /** 目前回合數 */
   round: number;
+  score: Score;
   /** 持有的球,依取得順序,也是發射順序 */
   queue: BallSpec[];
   /** 本回合吃到的球,回合結束時才加進球隊列 */
@@ -55,6 +57,7 @@ export function createGame(): Game {
     balls: [],
     launcherX: LOGICAL_WIDTH / 2,
     round: 1,
+    score: createScore(),
     queue: Array<BallSpec>(INITIAL_BALL_COUNT).fill(NORMAL_BALL),
     pickedUp: [],
     volley: null,
@@ -148,7 +151,7 @@ function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
       volley.nextX ??= ball.position.x;
     } else {
       ball.dir = reflect(ball.dir, hit.normal);
-      if (hit.block) applyHit(game.blocks, hit.block, ball.spec);
+      if (hit.block) addDestroyed(game.score, applyHit(game.blocks, hit.block, ball.spec));
     }
   }
 }

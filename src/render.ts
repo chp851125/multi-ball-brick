@@ -16,9 +16,11 @@ import {
   DEBUG_Y,
   FLOOR_LINE_WIDTH,
   FLOOR_Y,
-  HUD_FONT,
+  HUD_LABEL_FONT,
+  HUD_LABEL_Y,
   HUD_MARGIN,
-  HUD_Y,
+  HUD_VALUE_FONT,
+  HUD_VALUE_Y,
   ITEM_ARROW_SIZE,
   ITEM_LINE_WIDTH,
   ITEM_PLUS_SIZE,
@@ -129,13 +131,21 @@ function traceItemSymbol(ctx: CanvasRenderingContext2D, type: BallType, x: numbe
 }
 
 function drawHud(ctx: CanvasRenderingContext2D, game: Game): void {
-  ctx.fillStyle = COLORS.hudText;
-  ctx.font = HUD_FONT;
+  const columns: [string, number, CanvasTextAlign, number, string][] = [
+    ['回合', game.round, 'left', HUD_MARGIN, COLORS.hudText],
+    ['總分', game.score.total, 'center', LOGICAL_WIDTH / 2, COLORS.hudScore],
+    ['球數', game.queue.length, 'right', LOGICAL_WIDTH - HUD_MARGIN, COLORS.hudText],
+  ];
   ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillText(`回合 ${game.round}`, HUD_MARGIN, HUD_Y);
-  ctx.textAlign = 'right';
-  ctx.fillText(`球數 ${game.queue.length}`, LOGICAL_WIDTH - HUD_MARGIN, HUD_Y);
+  for (const [label, value, align, x, color] of columns) {
+    ctx.textAlign = align;
+    ctx.fillStyle = COLORS.hudText;
+    ctx.font = HUD_LABEL_FONT;
+    ctx.fillText(label, x, HUD_LABEL_Y);
+    ctx.fillStyle = color;
+    ctx.font = HUD_VALUE_FONT;
+    ctx.fillText(String(value), x, HUD_VALUE_Y);
+  }
 }
 
 /** 網址帶 ?debug 時顯示,調數值用 */

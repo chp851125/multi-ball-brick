@@ -18,8 +18,12 @@
     </div>
     <div id="game-over" hidden>
       <h1>遊戲結束</h1>
-      <p>分數(回合數)</p>
-      <p id="score"></p>
+      <dl id="result">
+        <dt>回合數</dt>
+        <dd id="final-round"></dd>
+        <dt>總分</dt>
+        <dd id="final-score"></dd>
+      </dl>
       <button id="restart" type="button">重新開始</button>
     </div>
     <script type="module" src="/src/main.ts"></script>
