@@ -196,7 +196,7 @@ function drawDebug(ctx: CanvasRenderingContext2D, game: Game): void {
     (kind) => `${BALL_TYPE_NAMES[kind]}${game.queue.filter((spec) => spec.type === kind).length}`,
   );
   const lines = [
-    `下個特效+:回合 ${next} ${BALL_TYPE_NAMES[type]}(${power})`,
+    `特效+:回合 ${next} ${BALL_TYPE_NAMES[type]}(${power})`,
     counts.slice(0, 3).join(' '),
     counts.slice(3).join(' '),
   ];

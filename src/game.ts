@@ -27,10 +27,11 @@ export interface Ball {
   spec: BallSpec;
 }
 
-/** 給畫面特效用的事件,不影響玩法 */
+/** 給畫面特效與音效用的事件,不影響玩法 */
 export type Impact =
   | { kind: 'hit'; block: Block; x: number; y: number; type: BallType; affected: Block[] }
-  | { kind: 'destroy'; block: Block };
+  | { kind: 'destroy'; block: Block }
+  | { kind: 'pickup'; type: BallType };
 
 /** 一次發射到所有球落地的過程 */
 interface Volley {
@@ -170,7 +171,10 @@ function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
     const from = { ...ball.position };
     ball.position.x += ball.dir.x * travel;
     ball.position.y += ball.dir.y * travel;
-    game.pickedUp.push(...collectItems(game.items, from, ball.position));
+    for (const spec of collectItems(game.items, from, ball.position)) {
+      game.pickedUp.push(spec);
+      game.impacts.push({ kind: 'pickup', type: spec.type });
+    }
     remaining -= travel;
     if (!hit) break;
 

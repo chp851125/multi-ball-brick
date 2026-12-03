@@ -39,7 +39,13 @@ export function clearParticles(particles: Particles): void {
   particles.alive = 0;
 }
 
-function burst(particles: Particles, x: number, y: number, color: string, kind: Impact['kind']): void {
+function burst(
+  particles: Particles,
+  x: number,
+  y: number,
+  color: string,
+  kind: keyof typeof PARTICLE_BURSTS,
+): void {
   const { count, speed, life } = PARTICLE_BURSTS[kind];
   for (let i = 0; i < count; i++) {
     const particle = particles.pool[particles.next];
@@ -61,6 +67,7 @@ const colorOf = ({ hp }: Block): string => blockTier(Math.max(hp, 1)).stroke;
 /** 撞擊在接觸點噴出火花,消除在方塊中心爆開 */
 export function emitImpacts(particles: Particles, impacts: readonly Impact[]): void {
   for (const impact of impacts) {
+    if (impact.kind === 'pickup') continue;
     const { block } = impact;
     if (impact.kind === 'hit') {
       burst(particles, impact.x, impact.y, colorOf(block), 'hit');

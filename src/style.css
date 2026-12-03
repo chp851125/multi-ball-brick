@@ -51,8 +51,9 @@ body {
   touch-action: none;
 }
 
-/* 技能按鈕在底線下方右側(右手拇指好按),不蓋到方塊區 */
-#skill {
+/* 按鈕在底線下方,不蓋到方塊區:技能在右側(右手拇指好按),音效開關在左側 */
+#skill,
+#mute {
   position: absolute;
   /* 在底線以下的區域(高 60/640 = 9.375%)垂直置中,空間不足時貼齊畫布底部 */
   bottom: max(0px, calc((9.375% - 44px) / 2));
@@ -65,10 +66,18 @@ body {
   font-weight: bold;
   cursor: pointer;
   touch-action: manipulation;
-  right: 8px;
-  min-width: 112px;
   padding: 0 14px;
   font-size: 16px;
+}
+
+#skill {
+  right: 8px;
+  min-width: 112px;
+}
+
+#mute {
+  left: 8px;
+  min-width: 92px;
 }
 
 #skill:disabled {
