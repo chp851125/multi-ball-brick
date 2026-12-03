@@ -1,5 +1,5 @@
 import './style.css';
-import { aimDirection, predictPath } from './aim';
+import { aimDirection, predictPath, type AimPath } from './aim';
 import { setupCanvas } from './canvas';
 import { MAX_FRAME_TIME } from './config';
 import { canAim, createGame, fire, launchPoint, resetGame, update } from './game';
@@ -27,13 +27,20 @@ const skillButton = setupSkillButton(() => {
   useSkill(skill, game, canAim(game));
   requestFrame();
 });
-let aimPath: Point[] | null = null;
+/** 目前的拖曳狀態;pointermove 只更新這裡,預測留到繪製時才算 */
+let aim: { start: Point; current: Point } | null = null;
 let frameRequested = false;
 let lastFrameTime: number | null = null;
 let ctx: CanvasRenderingContext2D | undefined;
 
+function currentAimPath(): AimPath | null {
+  if (!aim) return null;
+  const dir = aimDirection(aim.start, aim.current);
+  return dir && predictPath(launchPoint(game), dir, game.blocks);
+}
+
 function draw(): void {
-  if (ctx) render(ctx, game, aimPath, debug);
+  if (ctx) render(ctx, game, currentAimPath(), debug);
   skillButton.update(skill.usesLeft, canUseSkill(skill, game, canAim(game)));
 }
 
@@ -58,8 +65,8 @@ function frame(now: number): void {
   else lastFrameTime = null;
 }
 
-function setAim(path: Point[] | null): void {
-  aimPath = path;
+function setAim(next: typeof aim): void {
+  aim = next;
   requestFrame();
 }
 
@@ -69,10 +76,7 @@ ctx = setupCanvas(canvas, stage, draw);
 draw();
 setupDrag(canvas, {
   onStart: () => canAim(game),
-  onMove: (start, current) => {
-    const dir = aimDirection(start, current);
-    setAim(dir && predictPath(launchPoint(game), dir, game.blocks));
-  },
+  onMove: (start, current) => setAim({ start, current }),
   onRelease: (start, current) => {
     const dir = aimDirection(start, current);
     if (dir) fire(game, dir);

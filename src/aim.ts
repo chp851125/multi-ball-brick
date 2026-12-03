@@ -1,5 +1,5 @@
 import type { Block } from './blocks';
-import { AIM_REFLECT_LENGTH, MIN_DRAG_DISTANCE, MIN_LAUNCH_ANGLE_DEG } from './config';
+import { AIM_MAX_BOUNCES,MIN_DRAG_DISTANCE, MIN_LAUNCH_ANGLE_DEG } from './config';
 import type { Point } from './geometry';
 import { castBall, reflect } from './physics';
 
@@ -18,17 +18,29 @@ export function aimDirection(start: Point, current: Point): Point | null {
   return { x: Math.cos(angle), y: -Math.sin(angle) };
 }
 
-/** 瞄準虛線的折點:發射點 → 第一個碰撞點 → 反彈後的一段 */
-export function predictPath(origin: Point, dir: Point, blocks: readonly Block[]): Point[] {
-  const first = castBall(origin, dir, Infinity, blocks);
-  if (!first) return [origin];
-  const corner = along(origin, dir, first.distance);
-  if (first.floor) return [origin, corner];
-  const bounced = reflect(dir, first.normal);
-  const second = castBall(corner, bounced, AIM_REFLECT_LENGTH, blocks);
-  return [origin, corner, along(corner, bounced, second?.distance ?? AIM_REFLECT_LENGTH)];
+export interface AimPath {
+  /** 虛線的折點,依序為發射點、各個反彈點、終點(都是球心位置) */
+  points: Point[];
+  /** 終點是否碰到方塊 */
+  hitsBlock: boolean;
 }
 
-function along(from: Point, dir: Point, distance: number): Point {
-  return { x: from.x + dir.x * distance, y: from.y + dir.y * distance };
+/**
+ * 沿實際球路預測:撞牆就反彈繼續,直到第一次碰到方塊、落到底線或超過反彈上限。
+ * 碰撞與反彈跟實際飛行共用 castBall 與 reflect;道具不參與碰撞,所以不會擋住虛線。
+ */
+export function predictPath(origin: Point, dir: Point, blocks: readonly Block[]): AimPath {
+  const points = [origin];
+  let from = origin;
+  let heading = dir;
+  for (let bounces = 0; bounces <= AIM_MAX_BOUNCES; bounces++) {
+    const hit = castBall(from, heading, Infinity, blocks);
+    if (!hit) break;
+    from = { x: from.x + heading.x * hit.distance, y: from.y + heading.y * hit.distance };
+    points.push(from);
+    if (hit.block) return { points, hitsBlock: true };
+    if (hit.floor) break;
+    heading = reflect(heading, hit.normal);
+  }
+  return { points, hitsBlock: false };
 }

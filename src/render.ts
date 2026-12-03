@@ -1,7 +1,9 @@
+import type { AimPath } from './aim';
 import type { Block } from './blocks';
 import {
   AIM_DASH,
   AIM_LINE_WIDTH,
+  AIM_MARKER_RADIUS,
   BALL_RADIUS,
   BALL_REST_Y,
   BLOCK_FONT,
@@ -22,13 +24,12 @@ import {
   LOGICAL_WIDTH,
 } from './config';
 import type { Game } from './game';
-import type { Point } from './geometry';
 import type { Item } from './items';
 
 export function render(
   ctx: CanvasRenderingContext2D,
   game: Game,
-  aimPath: Point[] | null,
+  aimPath: AimPath | null,
   debug: boolean,
 ): void {
   ctx.fillStyle = COLORS.background;
@@ -106,15 +107,18 @@ function drawDebug(ctx: CanvasRenderingContext2D, game: Game): void {
   );
 }
 
-function drawAimPath(ctx: CanvasRenderingContext2D, path: Point[]): void {
+function drawAimPath(ctx: CanvasRenderingContext2D, { points, hitsBlock }: AimPath): void {
   ctx.save();
   ctx.strokeStyle = COLORS.aimLine;
   ctx.lineWidth = AIM_LINE_WIDTH;
   ctx.setLineDash(AIM_DASH);
   ctx.beginPath();
-  for (const { x, y } of path) ctx.lineTo(x, y);
+  for (const { x, y } of points) ctx.lineTo(x, y);
   ctx.stroke();
   ctx.restore();
+  if (!hitsBlock) return;
+  const end = points[points.length - 1];
+  drawCircle(ctx, end.x, end.y, AIM_MARKER_RADIUS, COLORS.aimMarker);
 }
 
 function drawCircle(
