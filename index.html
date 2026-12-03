@@ -6,25 +6,28 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#05071a" />
     <title>multi-ball-brick</title>
   </head>
   <body>
     <div id="stage">
       <div id="board">
         <canvas id="game"></canvas>
+        <button id="glow" type="button" aria-pressed="false">發光:關</button>
         <button id="skill" type="button" disabled>清除一排 ×<span id="skill-count"></span></button>
       </div>
     </div>
     <div id="game-over" hidden>
-      <h1>遊戲結束</h1>
-      <dl id="result">
-        <dt>回合數</dt>
-        <dd id="final-round"></dd>
-        <dt>總分</dt>
-        <dd id="final-score"></dd>
-      </dl>
-      <button id="restart" type="button">重新開始</button>
+      <div id="panel">
+        <h1>遊戲結束</h1>
+        <dl id="result">
+          <dt>回合數</dt>
+          <dd id="final-round"></dd>
+          <dt>總分</dt>
+          <dd id="final-score"></dd>
+        </dl>
+        <button id="restart" type="button">重新開始</button>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

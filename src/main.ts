@@ -4,8 +4,10 @@ import { setupCanvas } from './canvas';
 import { MAX_FRAME_TIME } from './config';
 import { canAim, createGame, fire, launchPoint, resetGame, update } from './game';
 import { setupGameOver } from './gameOver';
+import { setupGlowToggle } from './glow';
 import type { Point } from './geometry';
 import { preventBrowserGestures, setupDrag } from './input';
+import { clearParticles, createParticles, emitImpacts, updateParticles } from './particles';
 import { render } from './render';
 import { canUseSkill, createSkill, resetSkill, useSkill } from './skill';
 import { setupSkillButton } from './skillButton';
@@ -19,14 +21,18 @@ const debug = new URLSearchParams(window.location.search).has('debug');
 const gameOver = setupGameOver(() => {
   resetGame(game);
   resetSkill(skill);
+  clearParticles(particles);
   gameOver.hide();
   requestFrame();
 });
 const skill = createSkill();
 const skillButton = setupSkillButton(() => {
-  useSkill(skill, game, canAim(game));
+  const removed = useSkill(skill, game, canAim(game));
+  emitImpacts(particles, removed.map((block) => ({ kind: 'destroy', block })));
   requestFrame();
 });
+const particles = createParticles();
+const glow = setupGlowToggle(() => requestFrame());
 /** 目前的拖曳狀態;pointermove 只更新這裡,預測留到繪製時才算 */
 let aim: { start: Point; current: Point } | null = null;
 let frameRequested = false;
@@ -40,11 +46,11 @@ function currentAimPath(): AimPath | null {
 }
 
 function draw(): void {
-  if (ctx) render(ctx, game, currentAimPath(), debug);
+  if (ctx) render(ctx, game, currentAimPath(), particles, glow.enabled, debug);
   skillButton.update(skill.usesLeft, canUseSkill(skill, game, canAim(game)));
 }
 
-/** 只在畫面需要更新時才畫;回合進行中會自己要求下一個影格 */
+/** 只在畫面需要更新時才畫;回合進行中或還有粒子時會自己要求下一個影格 */
 function requestFrame(): void {
   if (frameRequested) return;
   frameRequested = true;
@@ -53,16 +59,19 @@ function requestFrame(): void {
 
 function frame(now: number): void {
   frameRequested = false;
-  if (game.volley) {
-    if (lastFrameTime !== null) {
-      update(game, Math.min((now - lastFrameTime) / 1000, MAX_FRAME_TIME));
-    }
-    lastFrameTime = now;
-  }
+  const deltaTime =
+    lastFrameTime === null ? 0 : Math.min((now - lastFrameTime) / 1000, MAX_FRAME_TIME);
+  updateParticles(particles, deltaTime);
+  if (game.volley) update(game, deltaTime);
+  emitImpacts(particles, game.impacts.splice(0));
   draw();
   if (game.over) gameOver.show(game.round, game.score.total);
-  if (game.volley) requestFrame();
-  else lastFrameTime = null;
+  if (game.volley || particles.alive > 0) {
+    lastFrameTime = now;
+    requestFrame();
+  } else {
+    lastFrameTime = null;
+  }
 }
 
 function setAim(next: typeof aim): void {
