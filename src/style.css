@@ -187,11 +187,43 @@ body {
 }
 
 #menu h1 {
-  margin-bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   color: #22e6ff;
-  /* 一行放得下:字級跟著可用寬度縮放 */
-  font-size: min(8vw, 34px);
-  letter-spacing: 1px;
+  /* 分兩行;字級跟著可用寬度與高度縮放 */
+  font-size: min(11vw, 7vh, 44px);
+  line-height: 1.1;
+  letter-spacing: 2px;
+}
+
+#menu h1 span:last-child {
+  color: #ffe94a;
+  font-size: 1.35em;
+  letter-spacing: 8px;
+  /* 抵消最後一個字後面的字距,視覺上才置中 */
+  margin-right: -8px;
+}
+
+#menu-art {
+  width: 100%;
+  max-width: 320px;
+  max-height: 38vh;
+  min-height: 0;
+}
+
+#menu-art .numbers {
+  fill: #ffffff;
+  font-size: 14px;
+  font-weight: bold;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+#tagline {
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
 }
 
 #menu h2 {
@@ -285,8 +317,25 @@ body {
     gap: 10px;
   }
 
+  /* 矮螢幕:標題併成一行、示意圖縮小,按鈕才放得下 */
   #menu h1 {
-    margin-bottom: 8px;
+    flex-direction: row;
+    font-size: 24px;
+  }
+
+  #menu h1 span:last-child {
+    font-size: 1em;
+    letter-spacing: 2px;
+    margin-right: 0;
+  }
+
+  #menu-art {
+    max-height: 30vh;
+  }
+
+  #tagline {
+    font-size: 13px;
+    line-height: 1.4;
   }
 
   #menu button {
