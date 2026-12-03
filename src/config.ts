@@ -13,8 +13,8 @@ export const FLOOR_LINE_WIDTH = 2;
 export const BALL_RADIUS = 5;
 /** 球速(邏輯像素/秒),飛行中固定 */
 export const BALL_SPEED = 620;
-/** 每回合球數(本階段先寫死) */
-export const BALL_COUNT = 10;
+/** 第 1 回合的球數 */
+export const INITIAL_BALL_COUNT = 1;
 /** 一排球之間的發射間隔(秒) */
 export const LAUNCH_INTERVAL = 0.08;
 /** 球落地與發射時的球心高度 */
@@ -43,8 +43,40 @@ export const LAUNCHER_RADIUS = 9;
 /** 發射點移到新位置的速度(邏輯像素/秒) */
 export const LAUNCHER_MOVE_SPEED = 900;
 
+/** 網格欄數 */
+export const GRID_COLUMNS = 7;
+/** 網格列數(含貼著底線的最下面一格;方塊進到那一格即結束) */
+export const GRID_ROWS = 10;
+/** 網格頂端的 y 座標,上方留給回合數與球數 */
+export const GRID_TOP = 60;
+export const CELL_WIDTH = LOGICAL_WIDTH / GRID_COLUMNS;
+export const CELL_HEIGHT = (FLOOR_Y - GRID_TOP) / GRID_ROWS;
+/** 相鄰方塊之間的空隙,需小於球的直徑,球才不會鑽過去 */
+export const BLOCK_GAP = 4;
+
+/** 平衡:新增一排時,道具以外的每一格出現方塊的機率(0~1) */
+export const BLOCK_SPAWN_CHANCE = 0.5;
+/** 平衡:方塊血量 = 回合數 × 此倍率 */
+export const BLOCK_HP_PER_ROUND = 1;
+/** 平衡:方塊血量加倍的機率(0~1) */
+export const DOUBLE_HP_CHANCE = 0.2;
+/** 平衡:加倍方塊的血量倍率 */
+export const DOUBLE_HP_MULTIPLIER = 2;
+
+/** 加球道具 */
+export const ITEM_RADIUS = 11;
+export const ITEM_LINE_WIDTH = 2;
+/** 道具中「+」從中心伸出的長度 */
+export const ITEM_PLUS_SIZE = 5;
+
 export const BLOCK_LINE_WIDTH = 2;
 export const BLOCK_FONT = 'bold 16px system-ui, sans-serif';
+
+export const HUD_FONT = 'bold 18px system-ui, sans-serif';
+export const HUD_MARGIN = 12;
+export const HUD_Y = 22;
+export const DEBUG_FONT = '12px monospace';
+export const DEBUG_Y = 46;
 
 export const COLORS = {
   background: '#0B0F2A',
@@ -55,4 +87,7 @@ export const COLORS = {
   blockStroke: '#FF4FA3',
   blockFill: '#2A1640',
   blockText: '#D8F7FF',
+  item: '#FFD23F',
+  hudText: '#D8F7FF',
+  debugText: '#FFB347',
 } as const;
