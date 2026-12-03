@@ -1,6 +1,7 @@
 import { NORMAL_BALL, type BallSpec } from './ballTypes';
-import { shiftDown, spawnRow, touchesFloor, type Board } from './blocks';
+import { shiftDown, spawnRow, touchesFloor, type Block, type Board } from './blocks';
 import {
+  BALL_RADIUS,
   BALL_REST_Y,
   BALL_SPEED,
   INITIAL_BALL_COUNT,
@@ -22,6 +23,11 @@ export interface Ball {
   landed: boolean;
   spec: BallSpec;
 }
+
+/** 給畫面特效用的事件,不影響玩法 */
+export type Impact =
+  | { kind: 'hit'; block: Block; x: number; y: number }
+  | { kind: 'destroy'; block: Block };
 
 /** 一次發射到所有球落地的過程 */
 interface Volley {
@@ -48,6 +54,8 @@ export interface Game extends Board {
   /** null 表示沒有球在飛 */
   volley: Volley | null;
   over: boolean;
+  /** 尚未被畫面取走的撞擊事件 */
+  impacts: Impact[];
 }
 
 export function createGame(): Game {
@@ -62,6 +70,7 @@ export function createGame(): Game {
     pickedUp: [],
     volley: null,
     over: false,
+    impacts: [],
   };
   spawnRow(game, game.round);
   return game;
@@ -151,7 +160,17 @@ function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
       volley.nextX ??= ball.position.x;
     } else {
       ball.dir = reflect(ball.dir, hit.normal);
-      if (hit.block) addDestroyed(game.score, applyHit(game.blocks, hit.block, ball.spec));
+      if (hit.block) {
+        const destroyed = applyHit(game.blocks, hit.block, ball.spec);
+        addDestroyed(game.score, destroyed);
+        game.impacts.push({
+          kind: 'hit',
+          block: hit.block,
+          x: ball.position.x - hit.normal.x * BALL_RADIUS,
+          y: ball.position.y - hit.normal.y * BALL_RADIUS,
+        });
+        for (const block of destroyed) game.impacts.push({ kind: 'destroy', block });
+      }
     }
   }
 }
