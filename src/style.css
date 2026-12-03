@@ -40,10 +40,39 @@ body {
   touch-action: none;
 }
 
+/* 尺寸跟著畫布走,讓按鈕能相對畫布定位 */
+#board {
+  position: relative;
+  flex: none;
+}
+
 #game {
   display: block;
-  flex: none;
   touch-action: none;
+}
+
+/* 放在底線下方的右側:右手拇指好按,且不蓋到方塊區 */
+#skill {
+  position: absolute;
+  right: 8px;
+  /* 在底線以下的區域(高 60/640 = 9.375%)垂直置中,空間不足時貼齊畫布底部 */
+  bottom: max(0px, calc((9.375% - 44px) / 2));
+  min-width: 112px;
+  height: 44px;
+  padding: 0 14px;
+  border: 2px solid #22e6ff;
+  border-radius: 8px;
+  background: #0b0f2a;
+  color: #d8f7ff;
+  font: bold 16px system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#skill:disabled {
+  border-color: #4a5275;
+  color: #6b739a;
+  cursor: default;
 }
 
 #game-over {

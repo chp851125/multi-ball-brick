@@ -7,6 +7,8 @@ import { setupGameOver } from './gameOver';
 import type { Point } from './geometry';
 import { preventBrowserGestures, setupDrag } from './input';
 import { render } from './render';
+import { canUseSkill, createSkill, resetSkill, useSkill } from './skill';
+import { setupSkillButton } from './skillButton';
 
 const stage = document.querySelector<HTMLDivElement>('#stage');
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
@@ -16,7 +18,13 @@ const game = createGame();
 const debug = new URLSearchParams(window.location.search).has('debug');
 const gameOver = setupGameOver(() => {
   resetGame(game);
+  resetSkill(skill);
   gameOver.hide();
+  requestFrame();
+});
+const skill = createSkill();
+const skillButton = setupSkillButton(() => {
+  useSkill(skill, game, canAim(game));
   requestFrame();
 });
 let aimPath: Point[] | null = null;
@@ -26,6 +34,7 @@ let ctx: CanvasRenderingContext2D | undefined;
 
 function draw(): void {
   if (ctx) render(ctx, game, aimPath, debug);
+  skillButton.update(skill.usesLeft, canUseSkill(skill, game, canAim(game)));
 }
 
 /** 只在畫面需要更新時才畫;回合進行中會自己要求下一個影格 */
