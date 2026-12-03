@@ -1,106 +1,77 @@
 import type { Block } from './blocks';
-import {
-  AIM_DEAD_ZONE,
-  AIM_FAST_SPEED,
-  AIM_FINE_GAIN,
-  AIM_MAX_BOUNCES,
-  AIM_SLOW_SPEED,
-  AIM_SPEED_MAX_INTERVAL,
-  AIM_SPEED_SMOOTHING,
-  MIN_LAUNCH_ANGLE_DEG,
-} from './config';
+import { AIM_DEAD_ZONE, AIM_MAX_BOUNCES, MIN_LAUNCH_ANGLE_DEG } from './config';
 import type { Point } from './geometry';
 import { castBall, reflect } from './physics';
 
 const MIN_ANGLE = (MIN_LAUNCH_ANGLE_DEG * Math.PI) / 180;
 
-/** 一次拖曳的瞄準狀態。角度單位是弧度,以右方為 0、正上方為 90 度 */
+/** 一次按住拖曳的瞄準狀態。角度單位是弧度,以右方為 0、正上方為 90 度 */
 export interface AimDrag {
-  start: Point;
-  last: Point;
-  /** 上一次指標事件的時間(毫秒) */
-  lastTime: number;
-  /** 平滑後的手指速度(邏輯像素/秒) */
-  speed: number;
-  /** 拖曳起點到目前位置直接換算的角度;null 表示取消中 */
-  raw: number | null;
-  /** 實際瞄準角度(累加變化量而來);null 表示取消中 */
+  /** 目前的瞄準角度;null 表示取消中 */
   angle: number | null;
 }
 
-export function beginAim(start: Point, time: number): AimDrag {
-  return { start, last: start, lastTime: time, speed: 0, raw: null, angle: null };
-}
-
 /**
- * 依指標的新位置更新瞄準角度。
- * 離開死區的第一刻直接採用原始角度,之後只累加原始角度的變化量,手指越慢增益越小。
+ * 直接瞄準:發射方向是從發射點指向手指(或滑鼠)的位置。
+ * 指標太靠近發射點或在發射點下方時視為取消;太接近水平時套用角度下限。
  */
-export function moveAim(drag: AimDrag, current: Point, time: number): void {
-  updateSpeed(drag, current, time);
-  const raw = rawAngle(drag.start, current);
-  if (raw === null) drag.angle = null;
-  else if (drag.raw === null || drag.angle === null) drag.angle = clampAngle(raw);
-  else drag.angle = clampAngle(drag.angle + (raw - drag.raw) * gainFor(drag.speed));
-  drag.raw = raw;
+export function moveAim(drag: AimDrag, origin: Point, pointer: Point): void {
+  const dx = pointer.x - origin.x;
+  const up = origin.y - pointer.y;
+  if (up < 0 || Math.hypot(dx, up) < AIM_DEAD_ZONE) {
+    drag.angle = null;
+    return;
+  }
+  drag.angle = Math.min(Math.max(Math.atan2(up, dx), MIN_ANGLE), Math.PI - MIN_ANGLE);
 }
 
-export function directionOf(angle: number): Point {
-  return { x: Math.cos(angle), y: -Math.sin(angle) };
-}
-
-/**
- * 彈弓式瞄準:發射方向是拖曳的反方向。
- * 拖曳在死區內,或手指往上拖(等於要往下射)時回傳 null 表示取消。
- */
-function rawAngle(start: Point, current: Point): number | null {
-  const dx = start.x - current.x;
-  const dy = start.y - current.y;
-  if (Math.hypot(dx, dy) < AIM_DEAD_ZONE || dy > 0) return null;
-  // 此時 -dy >= 0;取絕對值避免 -0 讓 atan2 回傳負角度
-  return Math.atan2(Math.abs(dy), dx);
-}
-
-/** 套用發射角度下限 */
-function clampAngle(angle: number): number {
-  return Math.min(Math.max(angle, MIN_ANGLE), Math.PI - MIN_ANGLE);
-}
-
-function updateSpeed(drag: AimDrag, current: Point, time: number): void {
-  // 下限 1 毫秒:同一時間戳的事件也要算進速度,且不能除以 0
-  const dt = Math.min(Math.max((time - drag.lastTime) / 1000, 0.001), AIM_SPEED_MAX_INTERVAL);
-  const speed = Math.hypot(current.x - drag.last.x, current.y - drag.last.y) / dt;
-  drag.speed += (speed - drag.speed) * (1 - Math.exp(-dt / AIM_SPEED_SMOOTHING));
-  drag.last = current;
-  drag.lastTime = time;
-}
-
-/** 慢速用精調增益,快速為 1,中間線性過渡 */
-function gainFor(speed: number): number {
-  const t = (speed - AIM_SLOW_SPEED) / (AIM_FAST_SPEED - AIM_SLOW_SPEED);
-  return AIM_FINE_GAIN + (1 - AIM_FINE_GAIN) * Math.min(Math.max(t, 0), 1);
+export function directionOf(angle: number, out: Point = { x: 0, y: 0 }): Point {
+  out.x = Math.cos(angle);
+  out.y = -Math.sin(angle);
+  return out;
 }
 
 export interface AimPath {
-  /** 虛線的折點,依序為發射點、各個反彈點、終點(都是球心位置) */
+  /** 虛線的折點,依序為發射點、各個反彈點、終點(都是球心位置)。固定大小,重複使用 */
   points: Point[];
+  /** 本次預測實際用到的折點數 */
+  count: number;
 }
+
+export function createAimPath(): AimPath {
+  // 發射點 + 每次反彈一點 + 終點
+  return { points: Array.from({ length: AIM_MAX_BOUNCES + 2 }, () => ({ x: 0, y: 0 })), count: 0 };
+}
+
+const heading: Point = { x: 0, y: 0 };
 
 /**
  * 沿實際球路預測:撞牆就反彈繼續,直到第一次碰到方塊、落到底線或超過反彈上限。
  * 碰撞與反彈跟實際飛行共用 castBall 與 reflect;道具不參與碰撞,所以不會擋住虛線。
+ * 結果寫進 path。
  */
-export function predictPath(origin: Point, dir: Point, blocks: readonly Block[]): AimPath {
-  const points = [origin];
-  let from = origin;
-  let heading = dir;
+export function predictPath(
+  origin: Point,
+  dir: Point,
+  blocks: readonly Block[],
+  path: AimPath,
+): AimPath {
+  const { points } = path;
+  let from = points[0];
+  from.x = origin.x;
+  from.y = origin.y;
+  path.count = 1;
+  heading.x = dir.x;
+  heading.y = dir.y;
   for (let bounces = 0; bounces <= AIM_MAX_BOUNCES; bounces++) {
     const hit = castBall(from, heading, Infinity, blocks);
     if (!hit) break;
-    from = { x: from.x + heading.x * hit.distance, y: from.y + heading.y * hit.distance };
-    points.push(from);
+    const to = points[path.count++];
+    to.x = from.x + heading.x * hit.distance;
+    to.y = from.y + heading.y * hit.distance;
+    from = to;
     if (hit.block || hit.floor) break;
-    heading = reflect(heading, hit.normal);
+    reflect(heading, hit.normal, heading);
   }
-  return { points };
+  return path;
 }

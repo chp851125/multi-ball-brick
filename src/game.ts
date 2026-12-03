@@ -89,8 +89,10 @@ export function canAim(game: Game): boolean {
   return !game.volley && !game.over;
 }
 
-export function launchPoint(game: Game): Point {
-  return { x: game.launcherX, y: BALL_REST_Y };
+export function launchPoint(game: Game, out: Point = { x: 0, y: 0 }): Point {
+  out.x = game.launcherX;
+  out.y = BALL_REST_Y;
+  return out;
 }
 
 export function fire(game: Game, dir: Point): void {
@@ -121,7 +123,7 @@ function step(game: Game, volley: Volley, dt: number): void {
     volley.launched += 1;
   }
 
-  const inFlight = volley.launched < game.queue.length || game.balls.some((ball) => !ball.landed);
+  const inFlight = volley.launched < game.queue.length || !allLanded(game.balls);
   if (inFlight && volley.elapsed >= FLIGHT_TIMEOUT) {
     forceLand(game, volley);
     return;
@@ -132,9 +134,15 @@ function step(game: Game, volley: Volley, dt: number): void {
   const move = LAUNCHER_MOVE_SPEED * dt;
   game.launcherX = Math.abs(gap) <= move ? volley.nextX : game.launcherX + Math.sign(gap) * move;
 
-  if (game.launcherX === volley.nextX && game.balls.every((ball) => ball.landed)) {
+  if (game.launcherX === volley.nextX && allLanded(game.balls)) {
     endRound(game);
   }
+}
+
+/** 每個步長都會呼叫,用迴圈避免每次配置閉包 */
+function allLanded(balls: readonly Ball[]): boolean {
+  for (let i = 0; i < balls.length; i++) if (!balls[i].landed) return false;
+  return true;
 }
 
 /** 回合超時:剩下的球直接落在目前的 x(尚未發射的不再發射),並結束回合 */
@@ -168,12 +176,14 @@ function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
   for (let i = 0; i < MAX_BOUNCES_PER_STEP && remaining > 0 && !ball.landed; i++) {
     const hit = castBall(ball.position, ball.dir, remaining, game.blocks);
     const travel = hit ? hit.distance : remaining;
-    const from = { ...ball.position };
+    const fromX = ball.position.x;
+    const fromY = ball.position.y;
     ball.position.x += ball.dir.x * travel;
     ball.position.y += ball.dir.y * travel;
-    for (const spec of collectItems(game.items, from, ball.position)) {
-      game.pickedUp.push(spec);
-      game.impacts.push({ kind: 'pickup', type: spec.type });
+    const pickedBefore = game.pickedUp.length;
+    collectItems(game.items, fromX, fromY, ball.position, game.pickedUp);
+    for (let k = pickedBefore; k < game.pickedUp.length; k++) {
+      game.impacts.push({ kind: 'pickup', type: game.pickedUp[k].type });
     }
     remaining -= travel;
     if (!hit) break;
@@ -183,7 +193,7 @@ function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
       ball.position.y = BALL_REST_Y;
       volley.nextX ??= ball.position.x;
     } else {
-      ball.dir = reflect(ball.dir, hit.normal);
+      reflect(ball.dir, hit.normal, ball.dir);
       if (hit.block) {
         const { affected, destroyed } = applyHit(game.blocks, hit.block, ball.spec);
         addDestroyed(game.score, destroyed);
@@ -199,5 +209,5 @@ function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
       }
     }
   }
-  if (!ball.landed) ball.dir = containBall(ball.position, ball.dir);
+  if (!ball.landed) containBall(ball.position, ball.dir);
 }

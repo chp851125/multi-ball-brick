@@ -18,7 +18,7 @@ export const PLAY_TOP = HUD_HEIGHT;
 export const PLAY_BOTTOM = FLOOR_Y;
 
 /** 球 */
-export const BALL_RADIUS = 5;
+export const BALL_RADIUS = 6;
 /** 球心在遊戲區內可到達的範圍;實際飛行、瞄準預測與位置保險都用這組值 */
 export const BALL_MIN_X = PLAY_LEFT + BALL_RADIUS;
 export const BALL_MAX_X = PLAY_RIGHT - BALL_RADIUS;
@@ -34,18 +34,8 @@ export const BALL_REST_Y = PLAY_BOTTOM - BALL_RADIUS;
 /** 回合超時保險:一回合飛行超過這麼久(秒),剩餘的球直接視為落地 */
 export const FLIGHT_TIMEOUT = 25;
 
-/** 瞄準死區:拖曳距離小於此值不顯示虛線,放開也不發射(邏輯像素) */
+/** 瞄準死區:指標離發射點小於此距離不顯示虛線,放開也不發射(邏輯像素) */
 export const AIM_DEAD_ZONE = 30;
-/** 慢速精調:手指移動慢時,角度變化量乘上的增益(1 = 不精調) */
-export const AIM_FINE_GAIN = 0.35;
-/** 手指速度(邏輯像素/秒)在此值以下用精調增益 */
-export const AIM_SLOW_SPEED = 80;
-/** 手指速度在此值以上增益為 1;兩個速度之間線性過渡 */
-export const AIM_FAST_SPEED = 400;
-/** 手指速度的平滑時間常數(秒),越大越不受抖動影響,但加速時反應越慢 */
-export const AIM_SPEED_SMOOTHING = 0.04;
-/** 計算速度時,兩次指標事件的間隔最多算這麼久(秒),停頓後突然快滑才不會被當成慢速 */
-export const AIM_SPEED_MAX_INTERVAL = 0.05;
 /** 發射角度下限:與水平線的夾角(度) */
 export const MIN_LAUNCH_ANGLE_DEG = 10;
 /** 反彈後角度下限(度,撞牆與撞方塊都套用):避免在左右牆間近乎水平地彈不下來 */
@@ -57,7 +47,7 @@ export const AIM_LINE_WIDTH = 2;
 
 /** 單一模擬步長上限(秒),讓多顆球的撞擊順序接近真實 */
 export const MAX_SIM_STEP = 1 / 120;
-/** 每個影格最多補算的時間(秒),避免切回分頁時一次跳太遠 */
+/** 每個影格的時間差上限(秒,0.05 = 50ms):卡頓或切回分頁時不會一次跳太遠 */
 export const MAX_FRAME_TIME = 0.05;
 /** 單顆球在一個步長內最多處理的反彈次數 */
 export const MAX_BOUNCES_PER_STEP = 16;
@@ -127,8 +117,13 @@ export const BLOCK_TIERS = [
   { maxHp: 80, stroke: '#22E6FF', fill: '#0C2C48' },
   { maxHp: Infinity, stroke: '#FF3B6B', fill: '#440F24' },
 ] as const;
-export const blockTier = (hp: number): (typeof BLOCK_TIERS)[number] =>
-  BLOCK_TIERS.find((tier) => hp <= tier.maxHp) ?? BLOCK_TIERS[BLOCK_TIERS.length - 1];
+export function blockTier(hp: number): (typeof BLOCK_TIERS)[number] {
+  // 每個影格、每個方塊都會呼叫,用迴圈避免配置閉包
+  for (let i = 0; i < BLOCK_TIERS.length; i++) {
+    if (hp <= BLOCK_TIERS[i].maxHp) return BLOCK_TIERS[i];
+  }
+  return BLOCK_TIERS[BLOCK_TIERS.length - 1];
+}
 
 /** 特效球命中表現:持續時間(秒)、閃色與色條的起始不透明度(之後線性淡出) */
 export const HIT_EFFECT_DURATION = 0.15;
@@ -161,6 +156,10 @@ export const DEBUG_AIM_Y = FLOOR_Y - 36;
 /** 球種除錯資訊畫在底線下方左側,避免蓋住方塊 */
 export const DEBUG_BALLS_Y = FLOOR_Y + 18;
 export const DEBUG_LINE_HEIGHT = 15;
+/** 效能資訊(FPS、耗時)畫在瞄準角度上方 */
+export const DEBUG_PERF_Y = DEBUG_AIM_Y - DEBUG_LINE_HEIGHT;
+/** FPS 與平均、最大耗時的統計區間(秒) */
+export const PERF_WINDOW = 0.5;
 /** 球種除錯資訊的左緣 */
 export const DEBUG_BALLS_X = 108;
 

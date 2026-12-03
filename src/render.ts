@@ -15,6 +15,7 @@ import {
   DEBUG_BALLS_Y,
   DEBUG_FONT,
   DEBUG_LINE_HEIGHT,
+  DEBUG_PERF_Y,
   DEBUG_Y,
   FLOOR_LINE_WIDTH,
   FLOOR_Y,
@@ -38,6 +39,12 @@ import type { Game } from './game';
 import { drawHitEffects, type HitEffects } from './hitEffects';
 import type { Item } from './items';
 import { drawParticles, type Particles } from './particles';
+import type { Perf } from './perf';
+
+export interface DebugInfo {
+  aim: AimDrag | null;
+  perf: Perf;
+}
 
 export function render(
   ctx: CanvasRenderingContext2D,
@@ -46,7 +53,7 @@ export function render(
   particles: Particles,
   hitEffects: HitEffects,
   /** null 表示未開 ?debug */
-  debug: { aim: AimDrag | null } | null,
+  debug: DebugInfo | null,
 ): void {
   ctx.fillStyle = COLORS.background;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
@@ -57,7 +64,7 @@ export function render(
   drawHorizontalLine(ctx, FLOOR_Y, COLORS.floorLine, FLOOR_LINE_WIDTH);
 
   drawHud(ctx, game);
-  if (debug) drawDebug(ctx, game);
+  if (debug) drawDebug(ctx, game, debug.perf);
   drawBlocks(ctx, game.blocks);
   // 蓋在方塊上、壓在道具與球下面,「+」和球才不會被色條蓋住
   drawHitEffects(ctx, hitEffects);
@@ -106,7 +113,8 @@ function drawBlocks(ctx: CanvasRenderingContext2D, blocks: readonly Block[]): vo
 }
 
 function drawItems(ctx: CanvasRenderingContext2D, items: readonly Item[]): void {
-  for (const { x, y, spec } of items) {
+  for (let i = 0; i < items.length; i++) {
+    const { x, y, spec } = items[i];
     ctx.strokeStyle = BALL_TYPE_COLORS[spec.type];
     ctx.fillStyle = COLORS.itemFill;
     ctx.beginPath();
@@ -121,65 +129,63 @@ function drawItems(ctx: CanvasRenderingContext2D, items: readonly Item[]): void 
   }
 }
 
-/** 把道具圓圈內的符號加進目前路徑:一般「+」、重擊「!」、相鄰「◆」、直排「↕」、橫排「↔」 */
+const S = ITEM_SYMBOL_SIZE;
+const A = ITEM_ARROW_SIZE;
+const P = ITEM_PLUS_SIZE;
+/**
+ * 道具圓圈內的符號:一般「+」、重擊「!」、相鄰「◆」、直排「↕」、橫排「↔」。
+ * 每個符號是幾條折線,每條折線是相對中心的 x, y 交錯排列。只建立一次。
+ */
+const ITEM_SYMBOLS: Record<BallType, readonly (readonly number[])[]> = {
+  normal: [[-P, 0, P, 0], [0, -P, 0, P]],
+  heavy: [[0, -S, 0, 1], [0, S - 2, 0, S]],
+  adjacent: [[0, -S, S, 0, 0, S, -S, 0]],
+  column: [[0, -S, 0, S], [-A, -S + A, 0, -S, A, -S + A], [-A, S - A, 0, S, A, S - A]],
+  row: [[-S, 0, S, 0], [-S + A, -A, -S, 0, -S + A, A], [S - A, -A, S, 0, S - A, A]],
+};
+
+/** 把道具符號加進目前路徑 */
 function traceItemSymbol(ctx: CanvasRenderingContext2D, type: BallType, x: number, y: number): void {
-  const size = ITEM_SYMBOL_SIZE;
-  const arrow = ITEM_ARROW_SIZE;
-  const line = (...points: [number, number][]): void => {
-    points.forEach(([dx, dy], index) => {
-      if (index === 0) ctx.moveTo(x + dx, y + dy);
-      else ctx.lineTo(x + dx, y + dy);
-    });
-  };
-  switch (type) {
-    case 'normal':
-      line([-ITEM_PLUS_SIZE, 0], [ITEM_PLUS_SIZE, 0]);
-      line([0, -ITEM_PLUS_SIZE], [0, ITEM_PLUS_SIZE]);
-      break;
-    case 'heavy':
-      line([0, -size], [0, 1]);
-      line([0, size - 2], [0, size]);
-      break;
-    case 'adjacent':
-      line([0, -size], [size, 0], [0, size], [-size, 0]);
-      ctx.closePath();
-      // 菱形是實心的
-      ctx.fillStyle = BALL_TYPE_COLORS[type];
-      ctx.fill();
-      break;
-    case 'column':
-      line([0, -size], [0, size]);
-      line([-arrow, -size + arrow], [0, -size], [arrow, -size + arrow]);
-      line([-arrow, size - arrow], [0, size], [arrow, size - arrow]);
-      break;
-    case 'row':
-      line([-size, 0], [size, 0]);
-      line([-size + arrow, -arrow], [-size, 0], [-size + arrow, arrow]);
-      line([size - arrow, -arrow], [size, 0], [size - arrow, arrow]);
-      break;
+  const lines = ITEM_SYMBOLS[type];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    ctx.moveTo(x + line[0], y + line[1]);
+    for (let j = 2; j < line.length; j += 2) ctx.lineTo(x + line[j], y + line[j + 1]);
+  }
+  if (type === 'adjacent') {
+    ctx.closePath();
+    // 菱形是實心的
+    ctx.fillStyle = BALL_TYPE_COLORS[type];
+    ctx.fill();
   }
 }
 
 function drawHud(ctx: CanvasRenderingContext2D, game: Game): void {
-  const columns: [string, number, CanvasTextAlign, number, string][] = [
-    ['回合', game.round, 'left', HUD_MARGIN, COLORS.hudText],
-    ['總分', game.score.total, 'center', LOGICAL_WIDTH / 2, COLORS.hudScore],
-    ['球數', game.queue.length, 'right', LOGICAL_WIDTH - HUD_MARGIN, COLORS.hudText],
-  ];
   ctx.textBaseline = 'middle';
-  for (const [label, value, align, x, color] of columns) {
-    ctx.textAlign = align;
-    ctx.fillStyle = COLORS.hudLabel;
-    ctx.font = HUD_LABEL_FONT;
-    ctx.fillText(label, x, HUD_LABEL_Y);
-    ctx.fillStyle = color;
-    ctx.font = HUD_VALUE_FONT;
-    ctx.fillText(String(value), x, HUD_VALUE_Y);
-  }
+  drawHudColumn(ctx, '回合', game.round, 'left', HUD_MARGIN, COLORS.hudText);
+  drawHudColumn(ctx, '總分', game.score.total, 'center', LOGICAL_WIDTH / 2, COLORS.hudScore);
+  drawHudColumn(ctx, '球數', game.queue.length, 'right', LOGICAL_WIDTH - HUD_MARGIN, COLORS.hudText);
+}
+
+function drawHudColumn(
+  ctx: CanvasRenderingContext2D,
+  label: string,
+  value: number,
+  align: CanvasTextAlign,
+  x: number,
+  color: string,
+): void {
+  ctx.textAlign = align;
+  ctx.fillStyle = COLORS.hudLabel;
+  ctx.font = HUD_LABEL_FONT;
+  ctx.fillText(label, x, HUD_LABEL_Y);
+  ctx.fillStyle = color;
+  ctx.font = HUD_VALUE_FONT;
+  ctx.fillText(String(value), x, HUD_VALUE_Y);
 }
 
 /** 網址帶 ?debug 時顯示,調數值用 */
-function drawDebug(ctx: CanvasRenderingContext2D, game: Game): void {
+function drawDebug(ctx: CanvasRenderingContext2D, game: Game, perf: Perf): void {
   ctx.fillStyle = COLORS.debugText;
   ctx.font = DEBUG_FONT;
   ctx.textBaseline = 'middle';
@@ -188,6 +194,12 @@ function drawDebug(ctx: CanvasRenderingContext2D, game: Game): void {
     `[debug] 回合 ${game.round} / 球數 ${game.queue.length} / 剩餘方塊 ${game.blocks.length}`,
     HUD_MARGIN,
     DEBUG_Y,
+  );
+
+  ctx.fillText(
+    `[debug] ${perf.summary} / 本格 ${perf.lastMs.toFixed(1)} ms`,
+    HUD_MARGIN,
+    DEBUG_PERF_Y,
   );
 
   const next = nextSpecialRound(game.round);
@@ -205,23 +217,23 @@ function drawDebug(ctx: CanvasRenderingContext2D, game: Game): void {
   });
 }
 
-/** 拖曳中顯示原始角度與實際瞄準角度(右方 0 度、正上方 90 度),「-」表示取消中 */
-function drawAimDebug(ctx: CanvasRenderingContext2D, { raw, angle }: AimDrag): void {
-  const degrees = (value: number | null): string =>
-    value === null ? '-' : `${((value * 180) / Math.PI).toFixed(1)}°`;
+/** 拖曳中顯示瞄準角度(右方 0 度、正上方 90 度),「-」表示取消中 */
+function drawAimDebug(ctx: CanvasRenderingContext2D, { angle }: AimDrag): void {
+  const text = angle === null ? '-' : `${((angle * 180) / Math.PI).toFixed(1)}°`;
   ctx.fillStyle = COLORS.debugText;
   ctx.font = DEBUG_FONT;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillText(`[debug] 原始 ${degrees(raw)} / 瞄準 ${degrees(angle)}`, HUD_MARGIN, DEBUG_AIM_Y);
+  ctx.fillText(`[debug] 瞄準 ${text}`, HUD_MARGIN, DEBUG_AIM_Y);
 }
 
-function drawAimPath(ctx: CanvasRenderingContext2D, { points }: AimPath): void {
+function drawAimPath(ctx: CanvasRenderingContext2D, { points, count }: AimPath): void {
   ctx.save();
   ctx.strokeStyle = COLORS.aimLine;
   ctx.setLineDash(AIM_DASH);
   ctx.beginPath();
-  for (const { x, y } of points) ctx.lineTo(x, y);
+  // 空路徑上的第一個 lineTo 等同 moveTo
+  for (let i = 0; i < count; i++) ctx.lineTo(points[i].x, points[i].y);
   ctx.lineWidth = AIM_LINE_WIDTH;
   ctx.stroke();
   ctx.restore();

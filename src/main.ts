@@ -1,5 +1,5 @@
 import './style.css';
-import { beginAim, directionOf, moveAim, predictPath, type AimDrag } from './aim';
+import { createAimPath, directionOf, moveAim, predictPath, type AimDrag } from './aim';
 import { createAudio, playImpacts, playSound, setMuted } from './audio';
 import { setupCanvas } from './canvas';
 import { MAX_FRAME_TIME } from './config';
@@ -10,7 +10,8 @@ import { addHitEffects, clearHitEffects, updateHitEffects, type HitEffects } fro
 import { preventBrowserGestures, setupDrag } from './input';
 import { setupMuteButton } from './muteButton';
 import { clearParticles, createParticles, emitImpacts, updateParticles } from './particles';
-import { render } from './render';
+import { createPerf, recordFrame } from './perf';
+import { render, type DebugInfo } from './render';
 import { canUseSkill, createSkill, resetSkill, useSkill } from './skill';
 import { setupSkillButton } from './skillButton';
 
@@ -25,7 +26,10 @@ setupMuteButton(() => {
   setMuted(audio, !audio.muted);
   return audio.muted;
 });
-const debug = new URLSearchParams(window.location.search).has('debug');
+/** null 表示未開 ?debug */
+const debug: DebugInfo | null = new URLSearchParams(window.location.search).has('debug')
+  ? { aim: null, perf: createPerf() }
+  : null;
 const gameOver = setupGameOver(() => {
   resetGame(game);
   resetSkill(skill);
@@ -45,16 +49,23 @@ const particles = createParticles();
 const hitEffects: HitEffects = [];
 /** 目前的拖曳狀態;pointermove 只更新這裡,預測留到繪製時才算 */
 let aim: AimDrag | null = null;
-/** 畫面上虛線目前顯示的發射方向;放開時就用它發射 */
-let shownDir: Point | null = null;
 let frameRequested = false;
 let lastFrameTime: number | null = null;
 let ctx: CanvasRenderingContext2D | undefined;
 
+
+/** 繪製時重複使用的暫存物件,避免每個影格配置 */
+const aimOrigin: Point = { x: 0, y: 0 };
+const aimDir: Point = { x: 0, y: 0 };
+const aimPath = createAimPath();
+
 function draw(): void {
-  shownDir = aim && aim.angle !== null ? directionOf(aim.angle) : null;
-  const path = shownDir && predictPath(launchPoint(game), shownDir, game.blocks);
-  if (ctx) render(ctx, game, path, particles, hitEffects, debug ? { aim } : null);
+  const path =
+    aim && aim.angle !== null
+      ? predictPath(launchPoint(game, aimOrigin), directionOf(aim.angle, aimDir), game.blocks, aimPath)
+      : null;
+  if (debug) debug.aim = aim;
+  if (ctx) render(ctx, game, path, particles, hitEffects, debug);
   skillButton.update(skill.usesLeft, canUseSkill(skill, game, canAim(game)));
 }
 
@@ -66,20 +77,26 @@ function requestFrame(): void {
 }
 
 function frame(now: number): void {
+  const workStart = debug ? performance.now() : 0;
   frameRequested = false;
-  const deltaTime =
-    lastFrameTime === null ? 0 : Math.min((now - lastFrameTime) / 1000, MAX_FRAME_TIME);
+  const interval = lastFrameTime === null ? null : (now - lastFrameTime) / 1000;
+  const deltaTime = Math.min(interval ?? 0, MAX_FRAME_TIME);
   updateParticles(particles, deltaTime);
   updateHitEffects(hitEffects, deltaTime);
   const wasOver = game.over;
   if (game.volley) update(game, deltaTime);
-  const impacts = game.impacts.splice(0);
-  emitImpacts(particles, impacts);
-  addHitEffects(hitEffects, impacts);
-  playImpacts(audio, impacts);
-  if (game.over && !wasOver) playSound(audio, 'gameOver');
+  if (game.impacts.length > 0) {
+    emitImpacts(particles, game.impacts);
+    addHitEffects(hitEffects, game.impacts);
+    playImpacts(audio, game.impacts);
+    // 清空重用同一個陣列
+    game.impacts.length = 0;
+  }
+  const justEnded = game.over && !wasOver;
+  if (justEnded) playSound(audio, 'gameOver');
   draw();
-  if (game.over) gameOver.show(game.round, game.score.total);
+  if (justEnded) gameOver.show(game.round, game.score.total);
+  if (debug) recordFrame(debug.perf, interval, performance.now() - workStart);
   if (game.volley || particles.alive > 0 || hitEffects.length > 0) {
     lastFrameTime = now;
     requestFrame();
@@ -93,25 +110,33 @@ function endAim(): void {
   requestFrame();
 }
 
+// 分頁切到背景時 requestAnimationFrame 會停住;切走時丟掉上一格時間,回來從 0 開始算
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) lastFrameTime = null;
+});
+
 preventBrowserGestures();
 // 改變尺寸會清空畫布,立即重畫以免閃爍
 ctx = setupCanvas(canvas, stage, draw);
 draw();
 setupDrag(canvas, {
-  onStart: (start, time) => {
+  onStart: (start) => {
     if (!canAim(game)) return false;
-    aim = beginAim(start, time);
+    // 按下的當下就朝那個位置瞄準
+    aim = { angle: null };
+    moveAim(aim, launchPoint(game), start);
+    requestFrame();
     return true;
   },
-  onMove: (current, time) => {
+  onMove: (current) => {
     if (!aim) return;
-    moveAim(aim, current, time);
+    moveAim(aim, launchPoint(game), current);
     requestFrame();
   },
   onRelease: () => {
-    // 已拖回死區(即使畫面還沒重畫)就是取消;否則照畫面上的角度發射
-    if (aim && aim.angle !== null && shownDir) {
-      fire(game, shownDir);
+    // 指標在取消區就是取消;否則朝瞄準角度發射
+    if (aim && aim.angle !== null) {
+      fire(game, directionOf(aim.angle));
       playSound(audio, 'launch');
     }
     endAim();

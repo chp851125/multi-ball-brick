@@ -21,22 +21,34 @@ export function moveItemDown(item: Item): void {
 }
 
 /**
- * 移除球從 from 直線移動到 to 時碰到的道具,依碰到的先後回傳它們給的球。
- * 檢查整段路徑而不是只看終點,球速再快也不會漏吃。
+ * 移除球從 (fromX, fromY) 直線移動到 to 時碰到的道具,依碰到的先後把它們給的球加進 out。
+ * 檢查整段路徑而不是只看終點,球速再快也不會漏吃。沒吃到東西時不配置任何物件。
  */
-export function collectItems(items: Item[], from: Point, to: Point): BallSpec[] {
+export function collectItems(
+  items: Item[],
+  fromX: number,
+  fromY: number,
+  to: Point,
+  out: BallSpec[],
+): void {
   const reach = BALL_RADIUS + ITEM_RADIUS;
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
+  const dx = to.x - fromX;
+  const dy = to.y - fromY;
   const lengthSquared = dx * dx + dy * dy;
-  const collected: { t: number; spec: BallSpec }[] = [];
-  for (let i = items.length - 1; i >= 0; i--) {
-    const { x, y } = items[i];
-    const projection = lengthSquared > 0 ? ((x - from.x) * dx + (y - from.y) * dy) / lengthSquared : 0;
-    const t = Math.min(Math.max(projection, 0), 1);
-    if (Math.hypot(from.x + dx * t - x, from.y + dy * t - y) > reach) continue;
-    collected.push({ t, spec: items[i].spec });
-    items.splice(i, 1);
+  for (;;) {
+    // 每次取出路徑上最早碰到的一個
+    let first = -1;
+    let firstT = Infinity;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const { x, y } = items[i];
+      const projection = lengthSquared > 0 ? ((x - fromX) * dx + (y - fromY) * dy) / lengthSquared : 0;
+      const t = Math.min(Math.max(projection, 0), 1);
+      if (t >= firstT || Math.hypot(fromX + dx * t - x, fromY + dy * t - y) > reach) continue;
+      first = i;
+      firstT = t;
+    }
+    if (first < 0) return;
+    out.push(items[first].spec);
+    items.splice(first, 1);
   }
-  return collected.sort((a, b) => a.t - b.t).map(({ spec }) => spec);
 }
