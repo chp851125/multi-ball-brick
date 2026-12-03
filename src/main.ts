@@ -8,6 +8,7 @@ import { setupGameOver } from './gameOver';
 import type { Point } from './geometry';
 import { addHitEffects, clearHitEffects, updateHitEffects, type HitEffects } from './hitEffects';
 import { preventBrowserGestures, setupDrag } from './input';
+import { setupLeaveGuard } from './leaveGuard';
 import { setupMenu } from './menu';
 import { setupMuteButton } from './muteButton';
 import { clearParticles, createParticles, emitImpacts, updateParticles } from './particles';
@@ -37,6 +38,7 @@ const gameOver = setupGameOver(() => {
   clearParticles(particles);
   clearHitEffects(hitEffects);
   gameOver.hide();
+  leaveGuard.arm();
   requestFrame();
 });
 const skill = createSkill();
@@ -46,7 +48,15 @@ const skillButton = setupSkillButton(() => {
   emitImpacts(particles, removed.map((block) => ({ kind: 'destroy', block })));
   requestFrame();
 });
-const menu = setupMenu(() => requestFrame());
+const menu = setupMenu(() => {
+  leaveGuard.arm();
+  requestFrame();
+});
+const leaveGuard = setupLeaveGuard({
+  inProgress: () => !menu.isOpen() && !game.over,
+  onOpen: () => endAim(),
+  onResume: () => requestFrame(),
+});
 const particles = createParticles();
 const hitEffects: HitEffects = [];
 /** 目前的拖曳狀態;pointermove 只更新這裡,預測留到繪製時才算 */
@@ -82,11 +92,13 @@ function frame(now: number): void {
   const workStart = debug ? performance.now() : 0;
   frameRequested = false;
   const interval = lastFrameTime === null ? null : (now - lastFrameTime) / 1000;
-  const deltaTime = Math.min(interval ?? 0, MAX_FRAME_TIME);
+  // 離開確認畫面開著時遊戲暫停
+  const paused = leaveGuard.isOpen();
+  const deltaTime = paused ? 0 : Math.min(interval ?? 0, MAX_FRAME_TIME);
   updateParticles(particles, deltaTime);
   updateHitEffects(hitEffects, deltaTime);
   const wasOver = game.over;
-  if (game.volley) update(game, deltaTime);
+  if (game.volley && !paused) update(game, deltaTime);
   if (game.impacts.length > 0) {
     emitImpacts(particles, game.impacts);
     addHitEffects(hitEffects, game.impacts);
@@ -99,7 +111,7 @@ function frame(now: number): void {
   draw();
   if (justEnded) gameOver.show(game.round, game.score.total);
   if (debug) recordFrame(debug.perf, interval, performance.now() - workStart);
-  if (game.volley || particles.alive > 0 || hitEffects.length > 0) {
+  if (!paused && (game.volley || particles.alive > 0 || hitEffects.length > 0)) {
     lastFrameTime = now;
     requestFrame();
   } else {
@@ -123,7 +135,7 @@ ctx = setupCanvas(canvas, stage, draw);
 draw();
 setupDrag(canvas, {
   onStart: (start) => {
-    if (menu.isOpen() || !canAim(game)) return false;
+    if (menu.isOpen() || leaveGuard.isOpen() || !canAim(game)) return false;
     // 按下的當下就朝那個位置瞄準
     aim = { angle: null };
     moveAim(aim, launchPoint(game), start);
