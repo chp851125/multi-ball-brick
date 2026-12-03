@@ -99,11 +99,11 @@ export const LATE_HP_START_ROUND = 20;
  * 各級 chance 合計需為 1。倍率不低於 1。
  */
 export const LATE_HP_TIERS = [
-  { chance: 0.1, min: 1, max: 1.1 }, // 低
-  { chance: 0.2, min: 1.1, max: 1.3 }, // 較低
-  { chance: 0.4, min: 1.3, max: 1.6 }, // 一般
-  { chance: 0.2, min: 1.6, max: 2 }, // 較高
-  { chance: 0.1, min: 2, max: 3 }, // 高
+  { chance: 0.1, min: 1, max: 1.4 }, // 低
+  { chance: 0.2, min: 1.4, max: 1.8 }, // 較低
+  { chance: 0.4, min: 1.8, max: 2.2 }, // 一般
+  { chance: 0.2, min: 2.2, max: 2.6 }, // 較高
+  { chance: 0.1, min: 2.6, max: 3 }, // 高
 ] as const;
 /** 平衡:LATE_HP_START_ROUND 以前,方塊血量加倍的機率(0~1) */
 export const DOUBLE_HP_CHANCE = 0.2;
