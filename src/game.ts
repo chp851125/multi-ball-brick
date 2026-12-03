@@ -6,13 +6,13 @@ import {
   BALL_RADIUS,
   BALL_REST_Y,
   BALL_SPEED,
-  FLIGHT_TIMEOUT,
   INITIAL_BALL_COUNT,
   LAUNCH_INTERVAL,
   LAUNCHER_MOVE_SPEED,
   LOGICAL_WIDTH,
   MAX_BOUNCES_PER_STEP,
   MAX_SIM_STEP,
+  STALL_TIMEOUT,
 } from './config';
 import { applyHit } from './effects';
 import type { Point } from './geometry';
@@ -40,6 +40,8 @@ interface Volley {
   /** 發射開始至今的時間(秒) */
   elapsed: number;
   launched: number;
+  /** 最後一次射出球或打到方塊的時間(與 elapsed 同一時間軸) */
+  lastProgress: number;
   /** 第一顆落地球的 x,也就是下一回合的發射點 */
   nextX: number | null;
 }
@@ -99,7 +101,7 @@ export function launchPoint(game: Game, out: Point = { x: 0, y: 0 }): Point {
 export function fire(game: Game, dir: Point): void {
   if (!canAim(game)) return;
   game.balls = [];
-  game.volley = { origin: launchPoint(game), dir, elapsed: 0, launched: 0, nextX: null };
+  game.volley = { origin: launchPoint(game), dir, elapsed: 0, launched: 0, lastProgress: 0, nextX: null };
 }
 
 export function update(game: Game, deltaTime: number): void {
@@ -122,10 +124,11 @@ function step(game: Game, volley: Volley, dt: number): void {
     game.balls.push(ball);
     moveBall(game, volley, ball, Math.min(dt, volley.elapsed - volley.launched * LAUNCH_INTERVAL));
     volley.launched += 1;
+    volley.lastProgress = volley.elapsed;
   }
 
   const inFlight = volley.launched < game.queue.length || !allLanded(game.balls);
-  if (inFlight && volley.elapsed >= FLIGHT_TIMEOUT) {
+  if (inFlight && volley.elapsed - volley.lastProgress >= STALL_TIMEOUT) {
     forceLand(game, volley);
     return;
   }
@@ -146,7 +149,7 @@ function allLanded(balls: readonly Ball[]): boolean {
   return true;
 }
 
-/** 回合超時:剩下的球直接落在目前的 x(尚未發射的不再發射),並結束回合 */
+/** 卡住超時:剩下的球直接落在目前的 x(尚未發射的不再發射),並結束回合 */
 function forceLand(game: Game, volley: Volley): void {
   for (const ball of game.balls) {
     if (ball.landed) continue;
@@ -196,6 +199,7 @@ function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
     } else {
       reflect(ball.dir, hit.normal, ball.dir);
       if (hit.block) {
+        volley.lastProgress = volley.elapsed;
         const { affected, destroyed } = applyHit(game.blocks, hit.block, ball.spec, game.round);
         addDestroyed(game.score, destroyed);
         game.impacts.push({

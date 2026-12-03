@@ -31,8 +31,11 @@ export const INITIAL_BALL_COUNT = 1;
 export const LAUNCH_INTERVAL = 0.08;
 /** 球落地與發射時的球心高度 */
 export const BALL_REST_Y = PLAY_BOTTOM - BALL_RADIUS;
-/** 回合超時保險:一回合飛行超過這麼久(秒),剩餘的球直接視為落地 */
-export const FLIGHT_TIMEOUT = 25;
+/**
+ * 卡住保險:連續這麼久(秒)沒有打到任何方塊、也沒有新球射出,剩餘的球直接視為落地。
+ * 需大於球以最小反彈角度上下各飛一趟的時間(約 19 秒),正常下落中的球才不會被切掉。
+ */
+export const STALL_TIMEOUT = 25;
 
 /** 瞄準死區:指標離發射點小於此距離不顯示虛線,放開也不發射(邏輯像素) */
 export const AIM_DEAD_ZONE = 30;
