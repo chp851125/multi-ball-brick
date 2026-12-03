@@ -22,6 +22,8 @@ export interface Block {
   width: number;
   height: number;
   hp: number;
+  /** 新增時的血量,消除時依此計分 */
+  spawnHp: number;
 }
 
 export interface Board {
@@ -40,6 +42,7 @@ function createBlock(column: number, row: number, hp: number): Block {
     width: CELL_WIDTH - BLOCK_GAP,
     height: CELL_HEIGHT - BLOCK_GAP,
     hp,
+    spawnHp: hp,
   };
 }
 
@@ -74,10 +77,12 @@ export function touchesFloor(blocks: readonly Block[]): boolean {
   return blocks.some((block) => block.row >= GRID_ROWS - 1);
 }
 
-/** 扣血,歸零就從清單移除 */
-export function damageBlock(blocks: Block[], block: Block, amount: number): void {
+/** 扣血,歸零就從清單移除。回傳這次是否消除了方塊 */
+export function damageBlock(blocks: Block[], block: Block, amount: number): boolean {
   block.hp -= amount;
-  if (block.hp > 0) return;
+  if (block.hp > 0) return false;
   const index = blocks.indexOf(block);
-  if (index >= 0) blocks.splice(index, 1);
+  if (index < 0) return false;
+  blocks.splice(index, 1);
+  return true;
 }
