@@ -86,17 +86,12 @@ export function updateParticles(particles: Particles, dt: number): void {
   }
 }
 
-export function drawParticles(ctx: CanvasRenderingContext2D, particles: Particles, glow: boolean): void {
+export function drawParticles(ctx: CanvasRenderingContext2D, particles: Particles): void {
   if (particles.alive === 0) return;
   for (const { x, y, life, maxLife, color } of particles.pool) {
     if (life <= 0) continue;
-    const alpha = life / maxLife;
     ctx.fillStyle = color;
-    if (glow) {
-      ctx.globalAlpha = alpha * 0.3;
-      ctx.fillRect(x - PARTICLE_SIZE, y - PARTICLE_SIZE, PARTICLE_SIZE * 2, PARTICLE_SIZE * 2);
-    }
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = life / maxLife;
     ctx.fillRect(x - PARTICLE_SIZE / 2, y - PARTICLE_SIZE / 2, PARTICLE_SIZE, PARTICLE_SIZE);
   }
   ctx.globalAlpha = 1;

@@ -11,8 +11,14 @@ const SPLASH_TARGETS: Partial<Record<BallSpec['type'], Selector>> = {
   row: (block, target) => block.row === target.row,
 };
 
-/** 回傳這次撞擊消除的方塊(含特效波及) */
-export function applyHit(blocks: Block[], target: Block, { type, power }: BallSpec): Block[] {
+export interface HitResult {
+  /** 撞到的方塊與特效波及的方塊 */
+  affected: Block[];
+  /** 其中這次撞擊消除的方塊 */
+  destroyed: Block[];
+}
+
+export function applyHit(blocks: Block[], target: Block, { type, power }: BallSpec): HitResult {
   const select = SPLASH_TARGETS[type];
   // 先選好對象再扣血,扣血過程中移除方塊才不會漏掉
   const splash = select ? blocks.filter((block) => block !== target && select(block, target)) : [];
@@ -21,5 +27,5 @@ export function applyHit(blocks: Block[], target: Block, { type, power }: BallSp
   for (const block of splash) {
     if (damageBlock(blocks, block, power)) destroyed.push(block);
   }
-  return destroyed;
+  return { affected: [target, ...splash], destroyed };
 }

@@ -130,11 +130,12 @@ export const BLOCK_TIERS = [
 export const blockTier = (hp: number): (typeof BLOCK_TIERS)[number] =>
   BLOCK_TIERS.find((tier) => hp <= tier.maxHp) ?? BLOCK_TIERS[BLOCK_TIERS.length - 1];
 
-/** 發光:預設關閉。作法是在外框下多畫一圈較寬的半透明線,不用 shadowBlur */
-export const GLOW_DEFAULT = false;
-export const GLOW_ALPHA = 0.28;
-/** 發光外圈比原本的線多出的寬度(球與發射點的半徑增加一半) */
-export const GLOW_SPREAD = 6;
+/** 特效球命中表現:持續時間(秒)、閃色與色條的起始不透明度(之後線性淡出) */
+export const HIT_EFFECT_DURATION = 0.15;
+export const HIT_FLASH_ALPHA = 0.75;
+export const HIT_BAR_ALPHA = 0.4;
+/** 同時存在的命中特效上限(一次特效球撞擊算一個),超過時丟掉最舊的 */
+export const MAX_HIT_EFFECTS = 20;
 
 /** 粒子總數上限 */
 export const MAX_PARTICLES = 120;
@@ -160,7 +161,7 @@ export const DEBUG_AIM_Y = FLOOR_Y - 36;
 /** 球種除錯資訊畫在底線下方左側,避免蓋住方塊 */
 export const DEBUG_BALLS_Y = FLOOR_Y + 18;
 export const DEBUG_LINE_HEIGHT = 15;
-/** 左下角是發光開關,球種除錯資訊要讓開 */
+/** 球種除錯資訊的左緣 */
 export const DEBUG_BALLS_X = 84;
 
 export const COLORS = {
