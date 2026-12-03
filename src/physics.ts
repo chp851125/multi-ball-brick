@@ -5,7 +5,14 @@
  * 求射線與它的第一個交點。不是逐步檢查重疊,所以球速再快也不會穿過方塊。
  */
 import type { Block } from './blocks';
-import { BALL_RADIUS, BALL_REST_Y, LOGICAL_WIDTH, MIN_BOUNCE_ANGLE_DEG } from './config';
+import {
+  BALL_MAX_X,
+  BALL_MIN_X,
+  BALL_MIN_Y,
+  BALL_RADIUS,
+  BALL_REST_Y,
+  MIN_BOUNCE_ANGLE_DEG,
+} from './config';
 import type { Point } from './geometry';
 
 export interface Hit {
@@ -46,9 +53,9 @@ export function castBall(
   };
 
   // 左牆、右牆、上牆、地面
-  if (dir.x < 0) consider((BALL_RADIUS - origin.x) / dir.x, 1, 0, null);
-  if (dir.x > 0) consider((LOGICAL_WIDTH - BALL_RADIUS - origin.x) / dir.x, -1, 0, null);
-  if (dir.y < 0) consider((BALL_RADIUS - origin.y) / dir.y, 0, 1, null);
+  if (dir.x < 0) consider((BALL_MIN_X - origin.x) / dir.x, 1, 0, null);
+  if (dir.x > 0) consider((BALL_MAX_X - origin.x) / dir.x, -1, 0, null);
+  if (dir.y < 0) consider((BALL_MIN_Y - origin.y) / dir.y, 0, 1, null);
   if (dir.y > 0) consider((BALL_REST_Y - origin.y) / dir.y, 0, -1, null, true);
 
   for (const block of blocks) {
@@ -92,6 +99,30 @@ export function castBall(
   }
 
   return best;
+}
+
+/**
+ * 位置保險:球心超出遊戲區的左、右、上邊界時拉回邊界上(直接改 position),
+ * 回傳修正後的方向。底線不在此處理,落地由 castBall 判定。
+ */
+export function containBall(position: Point, dir: Point): Point {
+  let heading = dir;
+  // 只有還在往外飛時才反射,已經朝內的方向保持不變
+  const pushBack = (nx: number, ny: number): void => {
+    if (heading.x * nx + heading.y * ny < 0) heading = reflect(heading, { x: nx, y: ny });
+  };
+  if (position.x < BALL_MIN_X) {
+    position.x = BALL_MIN_X;
+    pushBack(1, 0);
+  } else if (position.x > BALL_MAX_X) {
+    position.x = BALL_MAX_X;
+    pushBack(-1, 0);
+  }
+  if (position.y < BALL_MIN_Y) {
+    position.y = BALL_MIN_Y;
+    pushBack(0, 1);
+  }
+  return heading;
 }
 
 /** 依法線反射方向,並套用反彈角度下限 */
