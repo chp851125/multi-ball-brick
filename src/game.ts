@@ -1,4 +1,5 @@
-import { damageBlock, shiftDown, spawnRow, touchesFloor, type Board } from './blocks';
+import { NORMAL_BALL, type BallSpec } from './ballTypes';
+import { shiftDown, spawnRow, touchesFloor, type Board } from './blocks';
 import {
   BALL_REST_Y,
   BALL_SPEED,
@@ -9,6 +10,7 @@ import {
   MAX_BOUNCES_PER_STEP,
   MAX_SIM_STEP,
 } from './config';
+import { applyHit } from './effects';
 import type { Point } from './geometry';
 import { collectItems } from './items';
 import { castBall, reflect } from './physics';
@@ -17,6 +19,7 @@ export interface Ball {
   position: Point;
   dir: Point;
   landed: boolean;
+  spec: BallSpec;
 }
 
 /** 一次發射到所有球落地的過程 */
@@ -36,9 +39,10 @@ export interface Game extends Board {
   launcherX: number;
   /** 目前回合數,也是分數 */
   round: number;
-  ballCount: number;
-  /** 本回合吃到的道具數,回合結束時才加進球數 */
-  pickedUp: number;
+  /** 持有的球,依取得順序,也是發射順序 */
+  queue: BallSpec[];
+  /** 本回合吃到的球,回合結束時才加進球隊列 */
+  pickedUp: BallSpec[];
   /** null 表示沒有球在飛 */
   volley: Volley | null;
   over: boolean;
@@ -51,8 +55,8 @@ export function createGame(): Game {
     balls: [],
     launcherX: LOGICAL_WIDTH / 2,
     round: 1,
-    ballCount: INITIAL_BALL_COUNT,
-    pickedUp: 0,
+    queue: Array<BallSpec>(INITIAL_BALL_COUNT).fill(NORMAL_BALL),
+    pickedUp: [],
     volley: null,
     over: false,
   };
@@ -89,14 +93,19 @@ function step(game: Game, volley: Volley, dt: number): void {
   for (const ball of game.balls) moveBall(game, volley, ball, dt);
 
   // 依固定間隔發射;晚於預定時間的部分立即補走,讓球距一致
-  while (volley.launched < game.ballCount && volley.elapsed >= volley.launched * LAUNCH_INTERVAL) {
-    const ball: Ball = { position: { ...volley.origin }, dir: { ...volley.dir }, landed: false };
+  while (volley.launched < game.queue.length && volley.elapsed >= volley.launched * LAUNCH_INTERVAL) {
+    const ball: Ball = {
+      position: { ...volley.origin },
+      dir: { ...volley.dir },
+      landed: false,
+      spec: game.queue[volley.launched],
+    };
     game.balls.push(ball);
     moveBall(game, volley, ball, Math.min(dt, volley.elapsed - volley.launched * LAUNCH_INTERVAL));
     volley.launched += 1;
   }
 
-  if (volley.launched < game.ballCount || volley.nextX === null) return;
+  if (volley.launched < game.queue.length || volley.nextX === null) return;
   const gap = volley.nextX - game.launcherX;
   const move = LAUNCHER_MOVE_SPEED * dt;
   game.launcherX = Math.abs(gap) <= move ? volley.nextX : game.launcherX + Math.sign(gap) * move;
@@ -110,8 +119,8 @@ function step(game: Game, volley: Volley, dt: number): void {
 function endRound(game: Game): void {
   game.balls = [];
   game.volley = null;
-  game.ballCount += game.pickedUp;
-  game.pickedUp = 0;
+  game.queue.push(...game.pickedUp);
+  game.pickedUp = [];
   shiftDown(game);
   if (touchesFloor(game.blocks)) {
     game.over = true;
@@ -129,7 +138,7 @@ function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
     const from = { ...ball.position };
     ball.position.x += ball.dir.x * travel;
     ball.position.y += ball.dir.y * travel;
-    game.pickedUp += collectItems(game.items, from, ball.position);
+    game.pickedUp.push(...collectItems(game.items, from, ball.position));
     remaining -= travel;
     if (!hit) break;
 
@@ -139,7 +148,7 @@ function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
       volley.nextX ??= ball.position.x;
     } else {
       ball.dir = reflect(ball.dir, hit.normal);
-      if (hit.block) damageBlock(game.blocks, hit.block);
+      if (hit.block) applyHit(game.blocks, hit.block, ball.spec);
     }
   }
 }

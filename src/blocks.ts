@@ -11,10 +11,12 @@ import {
   GRID_ROWS,
   GRID_TOP,
 } from './config';
+import { itemSpecForRound } from './ballTypes';
 import { createItem, moveItemDown, type Item } from './items';
 
 export interface Block {
   row: number;
+  column: number;
   x: number;
   y: number;
   width: number;
@@ -32,6 +34,7 @@ const rowTop = (row: number): number => GRID_TOP + row * CELL_HEIGHT;
 function createBlock(column: number, row: number, hp: number): Block {
   return {
     row,
+    column,
     x: column * CELL_WIDTH + BLOCK_GAP / 2,
     y: rowTop(row) + BLOCK_GAP / 2,
     width: CELL_WIDTH - BLOCK_GAP,
@@ -45,11 +48,11 @@ function blockHp(round: number): number {
   return Math.random() < DOUBLE_HP_CHANCE ? Math.round(base * DOUBLE_HP_MULTIPLIER) : base;
 }
 
-/** 在最上方新增一排:一格固定是加球道具,其餘各自依機率放方塊 */
+/** 在最上方新增一排:一格固定是加球道具(特效回合改為特效「+」),其餘各自依機率放方塊 */
 export function spawnRow(board: Board, round: number): void {
   const itemColumn = Math.floor(Math.random() * GRID_COLUMNS);
   for (let column = 0; column < GRID_COLUMNS; column++) {
-    if (column === itemColumn) board.items.push(createItem(column, rowTop(0)));
+    if (column === itemColumn) board.items.push(createItem(column, rowTop(0), itemSpecForRound(round)));
     else if (Math.random() < BLOCK_SPAWN_CHANCE) {
       board.blocks.push(createBlock(column, 0, blockHp(round)));
     }
@@ -71,9 +74,9 @@ export function touchesFloor(blocks: readonly Block[]): boolean {
   return blocks.some((block) => block.row >= GRID_ROWS - 1);
 }
 
-/** 扣 1 點血量,歸零就從清單移除 */
-export function damageBlock(blocks: Block[], block: Block): void {
-  block.hp -= 1;
+/** 扣血,歸零就從清單移除 */
+export function damageBlock(blocks: Block[], block: Block, amount: number): void {
+  block.hp -= amount;
   if (block.hp > 0) return;
   const index = blocks.indexOf(block);
   if (index >= 0) blocks.splice(index, 1);
