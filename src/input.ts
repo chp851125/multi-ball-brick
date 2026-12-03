@@ -1,29 +1,56 @@
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from './config';
+import type { Point } from './geometry';
 
-export interface Point {
-  x: number;
-  y: number;
-}
-
-const clamp = (value: number, max: number): number => Math.min(Math.max(value, 0), max);
-
-/** 把螢幕座標換算成邏輯座標,超出畫布(黑邊)時夾在邊界上 */
+/** 把螢幕座標換算成邏輯座標。不夾在畫布內,手指拖到黑邊上仍然有效 */
 export function toLogicalPoint(canvas: HTMLCanvasElement, clientX: number, clientY: number): Point {
   const rect = canvas.getBoundingClientRect();
   return {
-    x: clamp(((clientX - rect.left) * LOGICAL_WIDTH) / rect.width, LOGICAL_WIDTH),
-    y: clamp(((clientY - rect.top) * LOGICAL_HEIGHT) / rect.height, LOGICAL_HEIGHT),
+    x: ((clientX - rect.left) * LOGICAL_WIDTH) / rect.width,
+    y: ((clientY - rect.top) * LOGICAL_HEIGHT) / rect.height,
   };
 }
 
+export interface DragHandlers {
+  /** 回傳 false 表示現在不接受拖曳 */
+  onStart: () => boolean;
+  onMove: (start: Point, current: Point) => void;
+  onRelease: (start: Point, current: Point) => void;
+  onCancel: () => void;
+}
+
 /** 觸控與滑鼠統一用 Pointer Events 處理 */
-export function setupPointer(canvas: HTMLCanvasElement, onMove: (point: Point) => void): void {
-  const handle = (event: PointerEvent): void => {
-    if (!event.isPrimary) return;
-    onMove(toLogicalPoint(canvas, event.clientX, event.clientY));
+export function setupDrag(canvas: HTMLCanvasElement, handlers: DragHandlers): void {
+  let drag: { id: number; start: Point } | null = null;
+  const pointOf = (event: PointerEvent): Point =>
+    toLogicalPoint(canvas, event.clientX, event.clientY);
+
+  const cancel = (): void => {
+    if (!drag) return;
+    drag = null;
+    handlers.onCancel();
   };
-  window.addEventListener('pointerdown', handle);
-  window.addEventListener('pointermove', handle);
+
+  window.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    cancel();
+    if (handlers.onStart()) drag = { id: event.pointerId, start: pointOf(event) };
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    // 滑鼠在視窗外放開時收不到 pointerup
+    if (event.pointerType === 'mouse' && (event.buttons & 1) === 0) cancel();
+    else handlers.onMove(drag.start, pointOf(event));
+  });
+  window.addEventListener('pointerup', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    const { start } = drag;
+    drag = null;
+    handlers.onRelease(start, pointOf(event));
+  });
+  window.addEventListener('pointercancel', (event) => {
+    if (drag?.id === event.pointerId) cancel();
+  });
+  window.addEventListener('blur', cancel);
 }
 
 /** CSS 擋不住的瀏覽器手勢(主要是 iOS Safari 的下拉、雙指與雙擊縮放) */
