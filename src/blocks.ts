@@ -14,7 +14,7 @@ import {
   LATE_HP_END_ROUND,
   LATE_HP_GROWTH,
   LATE_HP_START_ROUND,
-  LOW_HP_CHANCE,
+  LATE_HP_TIERS,
   SPARSE_ROW,
 } from './config';
 import { itemSpecForRound } from './ballTypes';
@@ -59,12 +59,19 @@ function blockHp(round: number): number {
   const late = 1 + Math.max(0, curved - LATE_HP_START_ROUND) * LATE_HP_GROWTH;
   const extra = Math.max(0, round - LATE_HP_END_ROUND) * END_HP_PER_ROUND;
   const base = Math.max(1, Math.round(curved * BLOCK_HP_PER_ROUND * late + extra));
-  // 同一次抽籤分三種:低倍率(只在後期)、加倍、一般
-  const roll = Math.random();
-  if (round > LATE_HP_START_ROUND && roll < LOW_HP_CHANCE) {
-    return Math.round(round * BLOCK_HP_PER_ROUND);
+  if (round > LATE_HP_START_ROUND) return Math.round(base * lateMultiplier());
+  return Math.random() < DOUBLE_HP_CHANCE ? Math.round(base * DOUBLE_HP_MULTIPLIER) : base;
+}
+
+/** 後期倍率:先依機率抽等級,再在該級範圍內均勻取值 */
+function lateMultiplier(): number {
+  let roll = Math.random();
+  let tier: (typeof LATE_HP_TIERS)[number] = LATE_HP_TIERS[0];
+  for (tier of LATE_HP_TIERS) {
+    if (roll < tier.chance) break;
+    roll -= tier.chance;
   }
-  return roll >= 1 - DOUBLE_HP_CHANCE ? Math.round(base * DOUBLE_HP_MULTIPLIER) : base;
+  return tier.min + Math.random() * (tier.max - tier.min);
 }
 
 /** 決定這一排是不是稀疏排,並更新計數 */

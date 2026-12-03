@@ -98,11 +98,17 @@ export const LATE_HP_END_ROUND = 50;
 /** 平衡:超過上面的回合後,每回合基礎血量增加多少(1 時:第 50 回合 80、第 100 回合 130) */
 export const END_HP_PER_ROUND = 1;
 /**
- * 平衡:超過 LATE_HP_START_ROUND 後,每個方塊有這個機率是低倍率方塊(血量 = 回合數 × BLOCK_HP_PER_ROUND,
- * 不套後期加成、不加倍),後期才不會整排都打不動。與 DOUBLE_HP_CHANCE 合計不可超過 1。
+ * 平衡:超過 LATE_HP_START_ROUND 後,每個方塊依 chance 抽一個等級,血量 = 基礎血量 × min~max 間的隨機倍率。
+ * 各級 chance 合計需為 1。
  */
-export const LOW_HP_CHANCE = 0.25;
-/** 平衡:方塊血量加倍的機率(0~1) */
+export const LATE_HP_TIERS = [
+  { chance: 0.1, min: 0.65, max: 0.75 }, // 低
+  { chance: 0.2, min: 0.75, max: 0.95 }, // 較低
+  { chance: 0.4, min: 0.95, max: 1.15 }, // 一般
+  { chance: 0.2, min: 1.2, max: 1.5 }, // 較高
+  { chance: 0.1, min: 1.7, max: 2 }, // 高
+] as const;
+/** 平衡:LATE_HP_START_ROUND 以前,方塊血量加倍的機率(0~1) */
 export const DOUBLE_HP_CHANCE = 0.2;
 /** 平衡:加倍方塊的血量倍率 */
 export const DOUBLE_HP_MULTIPLIER = 2;
