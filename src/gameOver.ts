@@ -1,17 +1,19 @@
 /** 遊戲結束畫面(HTML 覆蓋層) */
 export function setupGameOver(onRestart: () => void): {
-  show: (score: number) => void;
+  show: (round: number, score: number) => void;
   hide: () => void;
 } {
   const panel = document.querySelector<HTMLDivElement>('#game-over');
-  const score = document.querySelector<HTMLParagraphElement>('#score');
+  const finalRound = document.querySelector<HTMLElement>('#final-round');
+  const finalScore = document.querySelector<HTMLElement>('#final-score');
   const restart = document.querySelector<HTMLButtonElement>('#restart');
-  if (!panel || !score || !restart) throw new Error('找不到遊戲結束畫面的元素');
+  if (!panel || !finalRound || !finalScore || !restart) throw new Error('找不到遊戲結束畫面的元素');
 
   restart.addEventListener('click', onRestart);
   return {
-    show: (value) => {
-      score.textContent = String(value);
+    show: (round, score) => {
+      finalRound.textContent = String(round);
+      finalScore.textContent = String(score);
       panel.hidden = false;
     },
     hide: () => {

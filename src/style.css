@@ -93,9 +93,22 @@ body {
   display: none;
 }
 
-#score {
+#result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 18px;
+}
+
+#final-round {
+  margin-bottom: 12px;
+  font-size: 40px;
+  font-weight: bold;
+}
+
+#final-score {
   color: #ffe94a;
-  font-size: 64px;
+  font-size: 56px;
   font-weight: bold;
 }
 
