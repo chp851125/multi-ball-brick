@@ -4,6 +4,10 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  /* 長按不選字、不跳選單。逐一元素套用,按鈕在 iOS 上才不會漏掉 */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 html,
@@ -15,9 +19,6 @@ body {
   background: #05071a;
   overscroll-behavior: none;
   touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -26,7 +27,7 @@ body {
   inset: 0;
 }
 
-/* 畫布的可用區域:扣掉瀏海與底部手勢列 */
+/* 畫布與按鈕的可用區域:扣掉瀏海、圓角與底部 Home 橫條(需搭配 viewport-fit=cover) */
 #stage {
   position: absolute;
   top: env(safe-area-inset-top);
@@ -56,7 +57,8 @@ body {
 #mute {
   position: absolute;
   /* 在底線以下的區域(高 60/640 = 9.375%)垂直置中,空間不足時貼齊畫布底部 */
-  bottom: max(0px, calc((9.375% - 44px) / 2));
+  /* 至少離邊 6px,避開沒有回報安全區域的圓角螢幕 */
+  bottom: max(6px, calc((9.375% - 44px) / 2));
   height: 44px;
   border: 2px solid #22e6ff;
   border-radius: 8px;
@@ -65,18 +67,19 @@ body {
   font-family: system-ui, sans-serif;
   font-weight: bold;
   cursor: pointer;
-  touch-action: manipulation;
+  /* 不給任何瀏覽器手勢,連點按鈕不會變成雙擊縮放;click 事件不受影響 */
+  touch-action: none;
   padding: 0 14px;
   font-size: 16px;
 }
 
 #skill {
-  right: 8px;
+  right: 12px;
   min-width: 112px;
 }
 
 #mute {
-  left: 8px;
+  left: 12px;
   min-width: 92px;
 }
 
@@ -149,5 +152,43 @@ body {
   color: #d8f7ff;
   font: bold 18px system-ui, sans-serif;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: none;
+}
+
+/*
+ * 手機橫放:畫布維持直式比例置中,寬度不夠放兩顆按鈕,
+ * 讓按鈕改相對整個可用區域定位,移到畫布左右的空白處。
+ */
+@media (orientation: landscape) and (max-height: 500px) {
+  #board {
+    position: static;
+  }
+
+  #skill,
+  #mute {
+    bottom: 8px;
+  }
+
+  /* 結算面板縮小,矮螢幕也放得下 */
+  #panel {
+    gap: 8px;
+    padding: 12px 24px;
+  }
+
+  #panel h1 {
+    font-size: 22px;
+  }
+
+  #final-round {
+    margin-bottom: 4px;
+    font-size: 28px;
+  }
+
+  #final-score {
+    font-size: 36px;
+  }
+
+  #restart {
+    padding: 8px 28px;
+  }
 }

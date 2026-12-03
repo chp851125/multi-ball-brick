@@ -64,7 +64,7 @@ export function setupDrag(canvas: HTMLCanvasElement, handlers: DragHandlers): vo
 export function preventBrowserGestures(): void {
   const block = (event: Event): void => event.preventDefault();
   const options: AddEventListenerOptions = { passive: false };
-  for (const type of ['touchmove', 'gesturestart', 'dblclick', 'contextmenu']) {
+  for (const type of ['touchmove', 'gesturestart', 'dblclick', 'contextmenu', 'selectstart', 'dragstart']) {
     document.addEventListener(type, block, options);
   }
 }
