@@ -3,7 +3,7 @@ export const LOGICAL_WIDTH = 360;
 export const LOGICAL_HEIGHT = 640;
 
 /** devicePixelRatio 上限,避免高密度螢幕的畫布過大拖慢低階手機 */
-export const MAX_DEVICE_PIXEL_RATIO = 3;
+export const MAX_DEVICE_PIXEL_RATIO = 2;
 
 /** 底線的 y 座標(邏輯座標) */
 export const FLOOR_Y = 580;
