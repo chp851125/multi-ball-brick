@@ -11,9 +11,9 @@ export function toLogicalPoint(canvas: HTMLCanvasElement, clientX: number, clien
 }
 
 export interface DragHandlers {
-  /** 回傳 false 表示現在不接受拖曳。time 是事件時間(毫秒) */
-  onStart: (start: Point, time: number) => boolean;
-  onMove: (current: Point, time: number) => void;
+  /** 回傳 false 表示現在不接受拖曳 */
+  onStart: (start: Point) => boolean;
+  onMove: (current: Point) => void;
   /** 不帶座標:發射用畫面上顯示的角度,放開瞬間的手指晃動不算 */
   onRelease: () => void;
   onCancel: () => void;
@@ -36,7 +36,7 @@ export function setupDrag(canvas: HTMLCanvasElement, handlers: DragHandlers): vo
     cancel();
     // 按在按鈕上是要按按鈕,不開始瞄準
     if (event.target instanceof Element && event.target.closest('button')) return;
-    if (!handlers.onStart(pointOf(event), event.timeStamp)) return;
+    if (!handlers.onStart(pointOf(event))) return;
     drag = { id: event.pointerId };
     // 滑鼠:擋掉瀏覽器自己的文字選取與拖放,避免中途搶走指標事件。觸控維持原行為
     if (event.pointerType === 'mouse') event.preventDefault();
@@ -47,7 +47,7 @@ export function setupDrag(canvas: HTMLCanvasElement, handlers: DragHandlers): vo
     if (drag?.id !== event.pointerId) return;
     // 滑鼠在視窗外放開時收不到 pointerup
     if (event.pointerType === 'mouse' && (event.buttons & 1) === 0) cancel();
-    else handlers.onMove(pointOf(event), event.timeStamp);
+    else handlers.onMove(pointOf(event));
   });
   window.addEventListener('pointerup', (event) => {
     if (drag?.id !== event.pointerId) return;

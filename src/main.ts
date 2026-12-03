@@ -1,11 +1,10 @@
 import './style.css';
-import { beginAim, directionOf, moveAim, predictPath, type AimDrag } from './aim';
+import { directionOf, moveAim, predictPath, type AimDrag } from './aim';
 import { createAudio, playImpacts, playSound, setMuted } from './audio';
 import { setupCanvas } from './canvas';
 import { MAX_FRAME_TIME } from './config';
 import { canAim, createGame, fire, launchPoint, resetGame, update } from './game';
 import { setupGameOver } from './gameOver';
-import type { Point } from './geometry';
 import { addHitEffects, clearHitEffects, updateHitEffects, type HitEffects } from './hitEffects';
 import { preventBrowserGestures, setupDrag } from './input';
 import { setupMuteButton } from './muteButton';
@@ -45,14 +44,12 @@ const particles = createParticles();
 const hitEffects: HitEffects = [];
 /** 目前的拖曳狀態;pointermove 只更新這裡,預測留到繪製時才算 */
 let aim: AimDrag | null = null;
-/** 畫面上虛線目前顯示的發射方向;放開時就用它發射 */
-let shownDir: Point | null = null;
 let frameRequested = false;
 let lastFrameTime: number | null = null;
 let ctx: CanvasRenderingContext2D | undefined;
 
 function draw(): void {
-  shownDir = aim && aim.angle !== null ? directionOf(aim.angle) : null;
+  const shownDir = aim && aim.angle !== null ? directionOf(aim.angle) : null;
   const path = shownDir && predictPath(launchPoint(game), shownDir, game.blocks);
   if (ctx) render(ctx, game, path, particles, hitEffects, debug ? { aim } : null);
   skillButton.update(skill.usesLeft, canUseSkill(skill, game, canAim(game)));
@@ -98,20 +95,23 @@ preventBrowserGestures();
 ctx = setupCanvas(canvas, stage, draw);
 draw();
 setupDrag(canvas, {
-  onStart: (start, time) => {
+  onStart: (start) => {
     if (!canAim(game)) return false;
-    aim = beginAim(start, time);
+    // 按下的當下就朝那個位置瞄準
+    aim = { angle: null };
+    moveAim(aim, launchPoint(game), start);
+    requestFrame();
     return true;
   },
-  onMove: (current, time) => {
+  onMove: (current) => {
     if (!aim) return;
-    moveAim(aim, current, time);
+    moveAim(aim, launchPoint(game), current);
     requestFrame();
   },
   onRelease: () => {
-    // 已拖回死區(即使畫面還沒重畫)就是取消;否則照畫面上的角度發射
-    if (aim && aim.angle !== null && shownDir) {
-      fire(game, shownDir);
+    // 指標在取消區就是取消;否則朝瞄準角度發射
+    if (aim && aim.angle !== null) {
+      fire(game, directionOf(aim.angle));
       playSound(audio, 'launch');
     }
     endAim();

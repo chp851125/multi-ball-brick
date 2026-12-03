@@ -205,15 +205,14 @@ function drawDebug(ctx: CanvasRenderingContext2D, game: Game): void {
   });
 }
 
-/** 拖曳中顯示原始角度與實際瞄準角度(右方 0 度、正上方 90 度),「-」表示取消中 */
-function drawAimDebug(ctx: CanvasRenderingContext2D, { raw, angle }: AimDrag): void {
-  const degrees = (value: number | null): string =>
-    value === null ? '-' : `${((value * 180) / Math.PI).toFixed(1)}°`;
+/** 拖曳中顯示瞄準角度(右方 0 度、正上方 90 度),「-」表示取消中 */
+function drawAimDebug(ctx: CanvasRenderingContext2D, { angle }: AimDrag): void {
+  const text = angle === null ? '-' : `${((angle * 180) / Math.PI).toFixed(1)}°`;
   ctx.fillStyle = COLORS.debugText;
   ctx.font = DEBUG_FONT;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillText(`[debug] 原始 ${degrees(raw)} / 瞄準 ${degrees(angle)}`, HUD_MARGIN, DEBUG_AIM_Y);
+  ctx.fillText(`[debug] 瞄準 ${text}`, HUD_MARGIN, DEBUG_AIM_Y);
 }
 
 function drawAimPath(ctx: CanvasRenderingContext2D, { points }: AimPath): void {

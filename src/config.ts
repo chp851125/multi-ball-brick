@@ -18,7 +18,7 @@ export const PLAY_TOP = HUD_HEIGHT;
 export const PLAY_BOTTOM = FLOOR_Y;
 
 /** 球 */
-export const BALL_RADIUS = 5;
+export const BALL_RADIUS = 6;
 /** 球心在遊戲區內可到達的範圍;實際飛行、瞄準預測與位置保險都用這組值 */
 export const BALL_MIN_X = PLAY_LEFT + BALL_RADIUS;
 export const BALL_MAX_X = PLAY_RIGHT - BALL_RADIUS;
@@ -34,18 +34,8 @@ export const BALL_REST_Y = PLAY_BOTTOM - BALL_RADIUS;
 /** 回合超時保險:一回合飛行超過這麼久(秒),剩餘的球直接視為落地 */
 export const FLIGHT_TIMEOUT = 25;
 
-/** 瞄準死區:拖曳距離小於此值不顯示虛線,放開也不發射(邏輯像素) */
+/** 瞄準死區:指標離發射點小於此距離不顯示虛線,放開也不發射(邏輯像素) */
 export const AIM_DEAD_ZONE = 30;
-/** 慢速精調:手指移動慢時,角度變化量乘上的增益(1 = 不精調) */
-export const AIM_FINE_GAIN = 0.35;
-/** 手指速度(邏輯像素/秒)在此值以下用精調增益 */
-export const AIM_SLOW_SPEED = 80;
-/** 手指速度在此值以上增益為 1;兩個速度之間線性過渡 */
-export const AIM_FAST_SPEED = 400;
-/** 手指速度的平滑時間常數(秒),越大越不受抖動影響,但加速時反應越慢 */
-export const AIM_SPEED_SMOOTHING = 0.04;
-/** 計算速度時,兩次指標事件的間隔最多算這麼久(秒),停頓後突然快滑才不會被當成慢速 */
-export const AIM_SPEED_MAX_INTERVAL = 0.05;
 /** 發射角度下限:與水平線的夾角(度) */
 export const MIN_LAUNCH_ANGLE_DEG = 10;
 /** 反彈後角度下限(度,撞牆與撞方塊都套用):避免在左右牆間近乎水平地彈不下來 */
