@@ -9,8 +9,20 @@ export const MAX_DEVICE_PIXEL_RATIO = 3;
 export const FLOOR_Y = 580;
 export const FLOOR_LINE_WIDTH = 2;
 
+/** HUD(回合、總分、球數)的高度,下緣就是遊戲區的上邊界 */
+export const HUD_HEIGHT = 60;
+/** 遊戲區:球與瞄準虛線都不可超出。左右為畫布邊,下邊為底線 */
+export const PLAY_LEFT = 0;
+export const PLAY_RIGHT = LOGICAL_WIDTH;
+export const PLAY_TOP = HUD_HEIGHT;
+export const PLAY_BOTTOM = FLOOR_Y;
+
 /** 球 */
 export const BALL_RADIUS = 5;
+/** 球心在遊戲區內可到達的範圍;實際飛行、瞄準預測與位置保險都用這組值 */
+export const BALL_MIN_X = PLAY_LEFT + BALL_RADIUS;
+export const BALL_MAX_X = PLAY_RIGHT - BALL_RADIUS;
+export const BALL_MIN_Y = PLAY_TOP + BALL_RADIUS;
 /** 球速(邏輯像素/秒),飛行中固定 */
 export const BALL_SPEED = 620;
 /** 第 1 回合的球數 */
@@ -18,7 +30,9 @@ export const INITIAL_BALL_COUNT = 1;
 /** 一排球之間的發射間隔(秒) */
 export const LAUNCH_INTERVAL = 0.08;
 /** 球落地與發射時的球心高度 */
-export const BALL_REST_Y = FLOOR_Y - BALL_RADIUS;
+export const BALL_REST_Y = PLAY_BOTTOM - BALL_RADIUS;
+/** 回合超時保險:一回合飛行超過這麼久(秒),剩餘的球直接視為落地 */
+export const FLIGHT_TIMEOUT = 25;
 
 /** 瞄準死區:拖曳距離小於此值不顯示虛線,放開也不發射(邏輯像素) */
 export const AIM_DEAD_ZONE = 30;
@@ -34,7 +48,7 @@ export const AIM_SPEED_SMOOTHING = 0.04;
 export const AIM_SPEED_MAX_INTERVAL = 0.05;
 /** 發射角度下限:與水平線的夾角(度) */
 export const MIN_LAUNCH_ANGLE_DEG = 10;
-/** 反彈後角度下限(度):避免撞到方塊角後在兩側牆間近乎水平地彈不下來 */
+/** 反彈後角度下限(度,撞牆與撞方塊都套用):避免在左右牆間近乎水平地彈不下來 */
 export const MIN_BOUNCE_ANGLE_DEG = 5;
 /** 瞄準虛線最多畫幾次撞牆反彈;超過就停在最後一段的終點 */
 export const AIM_MAX_BOUNCES = 2;
@@ -57,8 +71,8 @@ export const LAUNCHER_MOVE_SPEED = 900;
 export const GRID_COLUMNS = 7;
 /** 網格列數(含貼著底線的最下面一格;方塊進到那一格即結束) */
 export const GRID_ROWS = 10;
-/** 網格頂端的 y 座標,上方留給回合數、總分與球數 */
-export const GRID_TOP = 60;
+/** 網格頂端的 y 座標,緊接在 HUD 下方 */
+export const GRID_TOP = PLAY_TOP;
 export const CELL_WIDTH = LOGICAL_WIDTH / GRID_COLUMNS;
 export const CELL_HEIGHT = (FLOOR_Y - GRID_TOP) / GRID_ROWS;
 /** 相鄰方塊之間的空隙,需小於球的直徑,球才不會鑽過去 */

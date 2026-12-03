@@ -20,7 +20,6 @@ import {
   FLOOR_Y,
   GLOW_ALPHA,
   GLOW_SPREAD,
-  GRID_TOP,
   HUD_LABEL_FONT,
   HUD_LABEL_Y,
   HUD_MARGIN,
@@ -34,6 +33,7 @@ import {
   LAUNCHER_RADIUS,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
+  PLAY_TOP,
   blockTier,
 } from './config';
 import type { Game } from './game';
@@ -53,7 +53,8 @@ export function render(
   ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
   // HUD 下緣的細分隔線與底線
-  drawHorizontalLine(ctx, GRID_TOP - 1, COLORS.gridLine, 1, glow);
+  // 分隔線畫在 HUD 內側,線的下緣就是遊戲區上邊界
+  drawHorizontalLine(ctx, PLAY_TOP - 0.5, COLORS.gridLine, 1, glow);
   drawHorizontalLine(ctx, FLOOR_Y, COLORS.floorLine, FLOOR_LINE_WIDTH, glow);
 
   drawHud(ctx, game, glow);
