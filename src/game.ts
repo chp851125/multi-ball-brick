@@ -1,9 +1,12 @@
 import { NORMAL_BALL, type BallSpec } from './ballTypes';
 import { shiftDown, spawnRow, touchesFloor, type Block, type Board } from './blocks';
 import {
+  BALL_MAX_X,
+  BALL_MIN_X,
   BALL_RADIUS,
   BALL_REST_Y,
   BALL_SPEED,
+  FLIGHT_TIMEOUT,
   INITIAL_BALL_COUNT,
   LAUNCH_INTERVAL,
   LAUNCHER_MOVE_SPEED,
@@ -14,7 +17,7 @@ import {
 import { applyHit } from './effects';
 import type { Point } from './geometry';
 import { collectItems } from './items';
-import { castBall, reflect } from './physics';
+import { castBall, containBall, reflect } from './physics';
 import { addDestroyed, createScore, type Score } from './score';
 
 export interface Ball {
@@ -117,6 +120,12 @@ function step(game: Game, volley: Volley, dt: number): void {
     volley.launched += 1;
   }
 
+  const inFlight = volley.launched < game.queue.length || game.balls.some((ball) => !ball.landed);
+  if (inFlight && volley.elapsed >= FLIGHT_TIMEOUT) {
+    forceLand(game, volley);
+    return;
+  }
+
   if (volley.launched < game.queue.length || volley.nextX === null) return;
   const gap = volley.nextX - game.launcherX;
   const move = LAUNCHER_MOVE_SPEED * dt;
@@ -125,6 +134,17 @@ function step(game: Game, volley: Volley, dt: number): void {
   if (game.launcherX === volley.nextX && game.balls.every((ball) => ball.landed)) {
     endRound(game);
   }
+}
+
+/** 回合超時:剩下的球直接落在目前的 x(尚未發射的不再發射),並結束回合 */
+function forceLand(game: Game, volley: Volley): void {
+  for (const ball of game.balls) {
+    if (ball.landed) continue;
+    ball.landed = true;
+    volley.nextX ??= Math.min(Math.max(ball.position.x, BALL_MIN_X), BALL_MAX_X);
+  }
+  game.launcherX = volley.nextX ?? game.launcherX;
+  endRound(game);
 }
 
 /** 所有球落地後:結算道具、方塊下移,沒有碰到底線才進入下一回合 */
@@ -173,4 +193,5 @@ function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
       }
     }
   }
+  if (!ball.landed) ball.dir = containBall(ball.position, ball.dir);
 }
