@@ -57,6 +57,11 @@ export const LAUNCHER_RADIUS = 9;
 /** 發射點移到新位置的速度(邏輯像素/秒) */
 export const LAUNCHER_MOVE_SPEED = 900;
 
+/** 發射點上方的球數:字型、與發射點圓點的距離、中心離畫布左右邊的最小距離 */
+export const BALL_COUNT_FONT = 'bold 13px system-ui, sans-serif';
+export const BALL_COUNT_GAP = 10;
+export const BALL_COUNT_MARGIN = 18;
+
 /** 網格欄數 */
 export const GRID_COLUMNS = 7;
 /** 網格列數(含貼著底線的最下面一格;方塊進到那一格即結束) */
