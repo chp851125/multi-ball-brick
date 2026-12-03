@@ -1,5 +1,5 @@
 import './style.css';
-import { aimDirection, predictPath, type AimPath } from './aim';
+import { beginAim, directionOf, moveAim, predictPath, type AimDrag } from './aim';
 import { setupCanvas } from './canvas';
 import { MAX_FRAME_TIME } from './config';
 import { canAim, createGame, fire, launchPoint, resetGame, update } from './game';
@@ -34,19 +34,17 @@ const skillButton = setupSkillButton(() => {
 const particles = createParticles();
 const glow = setupGlowToggle(() => requestFrame());
 /** 目前的拖曳狀態;pointermove 只更新這裡,預測留到繪製時才算 */
-let aim: { start: Point; current: Point } | null = null;
+let aim: AimDrag | null = null;
+/** 畫面上虛線目前顯示的發射方向;放開時就用它發射 */
+let shownDir: Point | null = null;
 let frameRequested = false;
 let lastFrameTime: number | null = null;
 let ctx: CanvasRenderingContext2D | undefined;
 
-function currentAimPath(): AimPath | null {
-  if (!aim) return null;
-  const dir = aimDirection(aim.start, aim.current);
-  return dir && predictPath(launchPoint(game), dir, game.blocks);
-}
-
 function draw(): void {
-  if (ctx) render(ctx, game, currentAimPath(), particles, glow.enabled, debug);
+  shownDir = aim && aim.angle !== null ? directionOf(aim.angle) : null;
+  const path = shownDir && predictPath(launchPoint(game), shownDir, game.blocks);
+  if (ctx) render(ctx, game, path, particles, glow.enabled, debug ? { aim } : null);
   skillButton.update(skill.usesLeft, canUseSkill(skill, game, canAim(game)));
 }
 
@@ -74,8 +72,8 @@ function frame(now: number): void {
   }
 }
 
-function setAim(next: typeof aim): void {
-  aim = next;
+function endAim(): void {
+  aim = null;
   requestFrame();
 }
 
@@ -84,12 +82,20 @@ preventBrowserGestures();
 ctx = setupCanvas(canvas, stage, draw);
 draw();
 setupDrag(canvas, {
-  onStart: () => canAim(game),
-  onMove: (start, current) => setAim({ start, current }),
-  onRelease: (start, current) => {
-    const dir = aimDirection(start, current);
-    if (dir) fire(game, dir);
-    setAim(null);
+  onStart: (start, time) => {
+    if (!canAim(game)) return false;
+    aim = beginAim(start, time);
+    return true;
   },
-  onCancel: () => setAim(null),
+  onMove: (current, time) => {
+    if (!aim) return;
+    moveAim(aim, current, time);
+    requestFrame();
+  },
+  onRelease: () => {
+    // 已拖回死區(即使畫面還沒重畫)就是取消;否則照畫面上的角度發射
+    if (aim && aim.angle !== null && shownDir) fire(game, shownDir);
+    endAim();
+  },
+  onCancel: endAim,
 });
