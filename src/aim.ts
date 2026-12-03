@@ -1,5 +1,5 @@
 import type { Block } from './blocks';
-import { AIM_MAX_BOUNCES,MIN_DRAG_DISTANCE, MIN_LAUNCH_ANGLE_DEG } from './config';
+import { AIM_MAX_BOUNCES, MIN_DRAG_DISTANCE, MIN_LAUNCH_ANGLE_DEG } from './config';
 import type { Point } from './geometry';
 import { castBall, reflect } from './physics';
 
@@ -21,8 +21,6 @@ export function aimDirection(start: Point, current: Point): Point | null {
 export interface AimPath {
   /** 虛線的折點,依序為發射點、各個反彈點、終點(都是球心位置) */
   points: Point[];
-  /** 終點是否碰到方塊 */
-  hitsBlock: boolean;
 }
 
 /**
@@ -38,9 +36,8 @@ export function predictPath(origin: Point, dir: Point, blocks: readonly Block[])
     if (!hit) break;
     from = { x: from.x + heading.x * hit.distance, y: from.y + heading.y * hit.distance };
     points.push(from);
-    if (hit.block) return { points, hitsBlock: true };
-    if (hit.floor) break;
+    if (hit.block || hit.floor) break;
     heading = reflect(heading, hit.normal);
   }
-  return { points, hitsBlock: false };
+  return { points };
 }

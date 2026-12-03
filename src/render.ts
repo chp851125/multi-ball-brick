@@ -3,7 +3,6 @@ import type { Block } from './blocks';
 import {
   AIM_DASH,
   AIM_LINE_WIDTH,
-  AIM_MARKER_RADIUS,
   BALL_RADIUS,
   BALL_REST_Y,
   BLOCK_FONT,
@@ -107,7 +106,7 @@ function drawDebug(ctx: CanvasRenderingContext2D, game: Game): void {
   );
 }
 
-function drawAimPath(ctx: CanvasRenderingContext2D, { points, hitsBlock }: AimPath): void {
+function drawAimPath(ctx: CanvasRenderingContext2D, { points }: AimPath): void {
   ctx.save();
   ctx.strokeStyle = COLORS.aimLine;
   ctx.lineWidth = AIM_LINE_WIDTH;
@@ -116,9 +115,6 @@ function drawAimPath(ctx: CanvasRenderingContext2D, { points, hitsBlock }: AimPa
   for (const { x, y } of points) ctx.lineTo(x, y);
   ctx.stroke();
   ctx.restore();
-  if (!hitsBlock) return;
-  const end = points[points.length - 1];
-  drawCircle(ctx, end.x, end.y, AIM_MARKER_RADIUS, COLORS.aimMarker);
 }
 
 function drawCircle(

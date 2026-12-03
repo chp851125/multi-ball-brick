@@ -28,8 +28,6 @@ export const MIN_LAUNCH_ANGLE_DEG = 10;
 export const MIN_BOUNCE_ANGLE_DEG = 5;
 /** 瞄準虛線最多畫幾次撞牆反彈;超過就停在最後一段的終點 */
 export const AIM_MAX_BOUNCES = 4;
-/** 瞄準虛線終點碰到方塊時的圓點半徑(等於球半徑時,圓點剛好貼著方塊) */
-export const AIM_MARKER_RADIUS = 5;
 export const AIM_DASH = [4, 7];
 export const AIM_LINE_WIDTH = 2;
 
@@ -89,7 +87,6 @@ export const COLORS = {
   ball: '#D8F7FF',
   launcher: '#FFE94A',
   aimLine: '#22E6FF',
-  aimMarker: '#FFE94A',
   blockStroke: '#FF4FA3',
   blockFill: '#2A1640',
   blockText: '#D8F7FF',
