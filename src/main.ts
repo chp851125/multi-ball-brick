@@ -2,24 +2,30 @@ import './style.css';
 import { aimDirection, predictPath } from './aim';
 import { setupCanvas } from './canvas';
 import { MAX_FRAME_TIME } from './config';
-import { createGame, fire, launchPoint, update } from './game';
+import { canAim, createGame, fire, launchPoint, resetGame, update } from './game';
+import { setupGameOver } from './gameOver';
 import type { Point } from './geometry';
 import { preventBrowserGestures, setupDrag } from './input';
 import { render } from './render';
-import { createTestBlocks } from './testBlocks';
 
 const stage = document.querySelector<HTMLDivElement>('#stage');
 const canvas = document.querySelector<HTMLCanvasElement>('#game');
 if (!stage || !canvas) throw new Error('找不到 #stage 或 #game');
 
-const game = createGame(createTestBlocks());
+const game = createGame();
+const debug = new URLSearchParams(window.location.search).has('debug');
+const gameOver = setupGameOver(() => {
+  resetGame(game);
+  gameOver.hide();
+  requestFrame();
+});
 let aimPath: Point[] | null = null;
 let frameRequested = false;
 let lastFrameTime: number | null = null;
 let ctx: CanvasRenderingContext2D | undefined;
 
 function draw(): void {
-  if (ctx) render(ctx, game, aimPath);
+  if (ctx) render(ctx, game, aimPath, debug);
 }
 
 /** 只在畫面需要更新時才畫;回合進行中會自己要求下一個影格 */
@@ -31,14 +37,15 @@ function requestFrame(): void {
 
 function frame(now: number): void {
   frameRequested = false;
-  if (game.round) {
+  if (game.volley) {
     if (lastFrameTime !== null) {
       update(game, Math.min((now - lastFrameTime) / 1000, MAX_FRAME_TIME));
     }
     lastFrameTime = now;
   }
   draw();
-  if (game.round) requestFrame();
+  if (game.over) gameOver.show(game.round);
+  if (game.volley) requestFrame();
   else lastFrameTime = null;
 }
 
@@ -52,7 +59,7 @@ preventBrowserGestures();
 ctx = setupCanvas(canvas, stage, draw);
 draw();
 setupDrag(canvas, {
-  onStart: () => game.round === null,
+  onStart: () => canAim(game),
   onMove: (start, current) => {
     const dir = aimDirection(start, current);
     setAim(dir && predictPath(launchPoint(game), dir, game.blocks));

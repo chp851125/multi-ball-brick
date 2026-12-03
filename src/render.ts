@@ -7,16 +7,30 @@ import {
   BLOCK_FONT,
   BLOCK_LINE_WIDTH,
   COLORS,
+  DEBUG_FONT,
+  DEBUG_Y,
   FLOOR_LINE_WIDTH,
   FLOOR_Y,
+  HUD_FONT,
+  HUD_MARGIN,
+  HUD_Y,
+  ITEM_LINE_WIDTH,
+  ITEM_PLUS_SIZE,
+  ITEM_RADIUS,
   LAUNCHER_RADIUS,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
 } from './config';
 import type { Game } from './game';
 import type { Point } from './geometry';
+import type { Item } from './items';
 
-export function render(ctx: CanvasRenderingContext2D, game: Game, aimPath: Point[] | null): void {
+export function render(
+  ctx: CanvasRenderingContext2D,
+  game: Game,
+  aimPath: Point[] | null,
+  debug: boolean,
+): void {
   ctx.fillStyle = COLORS.background;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
@@ -27,7 +41,10 @@ export function render(ctx: CanvasRenderingContext2D, game: Game, aimPath: Point
   ctx.lineTo(LOGICAL_WIDTH, FLOOR_Y);
   ctx.stroke();
 
+  drawHud(ctx, game);
+  if (debug) drawDebug(ctx, game);
   drawBlocks(ctx, game.blocks);
+  drawItems(ctx, game.items);
   if (aimPath) drawAimPath(ctx, aimPath);
   drawCircle(ctx, game.launcherX, BALL_REST_Y, LAUNCHER_RADIUS, COLORS.launcher);
   for (const ball of game.balls) {
@@ -50,6 +67,43 @@ function drawBlocks(ctx: CanvasRenderingContext2D, blocks: readonly Block[]): vo
     ctx.fillStyle = COLORS.blockText;
     ctx.fillText(String(hp), x + width / 2, y + height / 2);
   }
+}
+
+function drawItems(ctx: CanvasRenderingContext2D, items: readonly Item[]): void {
+  ctx.strokeStyle = COLORS.item;
+  ctx.lineWidth = ITEM_LINE_WIDTH;
+  for (const { x, y } of items) {
+    ctx.beginPath();
+    ctx.arc(x, y, ITEM_RADIUS, 0, Math.PI * 2);
+    ctx.moveTo(x - ITEM_PLUS_SIZE, y);
+    ctx.lineTo(x + ITEM_PLUS_SIZE, y);
+    ctx.moveTo(x, y - ITEM_PLUS_SIZE);
+    ctx.lineTo(x, y + ITEM_PLUS_SIZE);
+    ctx.stroke();
+  }
+}
+
+function drawHud(ctx: CanvasRenderingContext2D, game: Game): void {
+  ctx.fillStyle = COLORS.hudText;
+  ctx.font = HUD_FONT;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(`回合 ${game.round}`, HUD_MARGIN, HUD_Y);
+  ctx.textAlign = 'right';
+  ctx.fillText(`球數 ${game.ballCount}`, LOGICAL_WIDTH - HUD_MARGIN, HUD_Y);
+}
+
+/** 網址帶 ?debug 時顯示,調數值用 */
+function drawDebug(ctx: CanvasRenderingContext2D, game: Game): void {
+  ctx.fillStyle = COLORS.debugText;
+  ctx.font = DEBUG_FONT;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(
+    `[debug] 回合 ${game.round} / 球數 ${game.ballCount} / 剩餘方塊 ${game.blocks.length}`,
+    HUD_MARGIN,
+    DEBUG_Y,
+  );
 }
 
 function drawAimPath(ctx: CanvasRenderingContext2D, path: Point[]): void {

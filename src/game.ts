@@ -1,8 +1,8 @@
-import { damageBlock, type Block } from './blocks';
+import { damageBlock, shiftDown, spawnRow, touchesFloor, type Board } from './blocks';
 import {
-  BALL_COUNT,
   BALL_REST_Y,
   BALL_SPEED,
+  INITIAL_BALL_COUNT,
   LAUNCH_INTERVAL,
   LAUNCHER_MOVE_SPEED,
   LOGICAL_WIDTH,
@@ -10,6 +10,7 @@ import {
   MAX_SIM_STEP,
 } from './config';
 import type { Point } from './geometry';
+import { collectItems } from './items';
 import { castBall, reflect } from './physics';
 
 export interface Ball {
@@ -18,27 +19,54 @@ export interface Ball {
   landed: boolean;
 }
 
-interface Round {
+/** 一次發射到所有球落地的過程 */
+interface Volley {
   origin: Point;
   dir: Point;
-  /** 回合開始至今的時間(秒) */
+  /** 發射開始至今的時間(秒) */
   elapsed: number;
   launched: number;
   /** 第一顆落地球的 x,也就是下一回合的發射點 */
   nextX: number | null;
 }
 
-export interface Game {
-  blocks: Block[];
+export interface Game extends Board {
   balls: Ball[];
   /** 發射點圓點目前的 x */
   launcherX: number;
-  /** null 表示可以瞄準 */
-  round: Round | null;
+  /** 目前回合數,也是分數 */
+  round: number;
+  ballCount: number;
+  /** 本回合吃到的道具數,回合結束時才加進球數 */
+  pickedUp: number;
+  /** null 表示沒有球在飛 */
+  volley: Volley | null;
+  over: boolean;
 }
 
-export function createGame(blocks: Block[]): Game {
-  return { blocks, balls: [], launcherX: LOGICAL_WIDTH / 2, round: null };
+export function createGame(): Game {
+  const game: Game = {
+    blocks: [],
+    items: [],
+    balls: [],
+    launcherX: LOGICAL_WIDTH / 2,
+    round: 1,
+    ballCount: INITIAL_BALL_COUNT,
+    pickedUp: 0,
+    volley: null,
+    over: false,
+  };
+  spawnRow(game, game.round);
+  return game;
+}
+
+/** 原地重設成新的一局 */
+export function resetGame(game: Game): void {
+  Object.assign(game, createGame());
+}
+
+export function canAim(game: Game): boolean {
+  return !game.volley && !game.over;
 }
 
 export function launchPoint(game: Game): Point {
@@ -46,53 +74,69 @@ export function launchPoint(game: Game): Point {
 }
 
 export function fire(game: Game, dir: Point): void {
-  if (game.round) return;
+  if (!canAim(game)) return;
   game.balls = [];
-  game.round = { origin: launchPoint(game), dir, elapsed: 0, launched: 0, nextX: null };
+  game.volley = { origin: launchPoint(game), dir, elapsed: 0, launched: 0, nextX: null };
 }
 
 export function update(game: Game, deltaTime: number): void {
   const steps = Math.ceil(deltaTime / MAX_SIM_STEP);
-  for (let i = 0; i < steps && game.round; i++) step(game, game.round, deltaTime / steps);
+  for (let i = 0; i < steps && game.volley; i++) step(game, game.volley, deltaTime / steps);
 }
 
-function step(game: Game, round: Round, dt: number): void {
-  round.elapsed += dt;
-  for (const ball of game.balls) moveBall(game, round, ball, dt);
+function step(game: Game, volley: Volley, dt: number): void {
+  volley.elapsed += dt;
+  for (const ball of game.balls) moveBall(game, volley, ball, dt);
 
   // 依固定間隔發射;晚於預定時間的部分立即補走,讓球距一致
-  while (round.launched < BALL_COUNT && round.elapsed >= round.launched * LAUNCH_INTERVAL) {
-    const ball: Ball = { position: { ...round.origin }, dir: { ...round.dir }, landed: false };
+  while (volley.launched < game.ballCount && volley.elapsed >= volley.launched * LAUNCH_INTERVAL) {
+    const ball: Ball = { position: { ...volley.origin }, dir: { ...volley.dir }, landed: false };
     game.balls.push(ball);
-    moveBall(game, round, ball, Math.min(dt, round.elapsed - round.launched * LAUNCH_INTERVAL));
-    round.launched += 1;
+    moveBall(game, volley, ball, Math.min(dt, volley.elapsed - volley.launched * LAUNCH_INTERVAL));
+    volley.launched += 1;
   }
 
-  if (round.launched < BALL_COUNT || round.nextX === null) return;
-  const gap = round.nextX - game.launcherX;
+  if (volley.launched < game.ballCount || volley.nextX === null) return;
+  const gap = volley.nextX - game.launcherX;
   const move = LAUNCHER_MOVE_SPEED * dt;
-  game.launcherX = Math.abs(gap) <= move ? round.nextX : game.launcherX + Math.sign(gap) * move;
+  game.launcherX = Math.abs(gap) <= move ? volley.nextX : game.launcherX + Math.sign(gap) * move;
 
-  if (game.launcherX === round.nextX && game.balls.every((ball) => ball.landed)) {
-    game.balls = [];
-    game.round = null;
+  if (game.launcherX === volley.nextX && game.balls.every((ball) => ball.landed)) {
+    endRound(game);
   }
 }
 
-function moveBall(game: Game, round: Round, ball: Ball, dt: number): void {
+/** 所有球落地後:結算道具、方塊下移,沒有碰到底線才進入下一回合 */
+function endRound(game: Game): void {
+  game.balls = [];
+  game.volley = null;
+  game.ballCount += game.pickedUp;
+  game.pickedUp = 0;
+  shiftDown(game);
+  if (touchesFloor(game.blocks)) {
+    game.over = true;
+    return;
+  }
+  game.round += 1;
+  spawnRow(game, game.round);
+}
+
+function moveBall(game: Game, volley: Volley, ball: Ball, dt: number): void {
   let remaining = BALL_SPEED * dt;
   for (let i = 0; i < MAX_BOUNCES_PER_STEP && remaining > 0 && !ball.landed; i++) {
     const hit = castBall(ball.position, ball.dir, remaining, game.blocks);
     const travel = hit ? hit.distance : remaining;
+    const from = { ...ball.position };
     ball.position.x += ball.dir.x * travel;
     ball.position.y += ball.dir.y * travel;
+    game.pickedUp += collectItems(game.items, from, ball.position);
     remaining -= travel;
     if (!hit) break;
 
     if (hit.floor) {
       ball.landed = true;
       ball.position.y = BALL_REST_Y;
-      round.nextX ??= ball.position.x;
+      volley.nextX ??= ball.position.x;
     } else {
       ball.dir = reflect(ball.dir, hit.normal);
       if (hit.block) damageBlock(game.blocks, hit.block);
