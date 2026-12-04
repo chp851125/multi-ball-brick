@@ -77,19 +77,27 @@ export const CELL_HEIGHT = (FLOOR_Y - GRID_TOP) / GRID_ROWS;
 export const BLOCK_GAP = 4;
 
 /**
- * 平衡:新增一排的方塊數量(不含道具),依回合分段,每段在 min~max 間平均抽取。
- * 取回合數 >= fromRound 的最後一段;max 不可超過 GRID_COLUMNS - 1。
+ * 平衡:新增一排的方塊數量(不含道具),依回合分段。weights 由 min 起依序是各數量的相對權重,
+ * 例如 min: 3、weights: [1, 2] 代表 3 個與 4 個的機率比為 1:2。
+ * 取回合數 >= fromRound 的最後一段;最大數量不可超過 GRID_COLUMNS - 1。
  */
 export const BLOCKS_PER_ROW = [
-  { fromRound: 1, min: 2, max: 4 },
-  { fromRound: 20, min: 3, max: 4 },
-  { fromRound: 50, min: 3, max: 5 },
+  { fromRound: 1, min: 2, weights: [1, 1, 1] }, // 2~4
+  { fromRound: 20, min: 3, weights: [1, 1] }, // 3~4
+  { fromRound: 50, min: 3, weights: [1, 1, 1] }, // 3~5
+  { fromRound: 100, min: 3, weights: [15, 45, 40] }, // 3~5,3 個較少見
 ] as const;
 /**
  * 平衡:稀疏排。這一排只放少量方塊,留出缺口讓球有機會打到上方連續反彈。
- * 起始回合後,每排有 chance 的機率是稀疏排;連續 maxGap 排都不是時,下一排一定是。
+ * 取回合數 >= fromRound 的最後一段:每排有 chance 的機率是稀疏排;連續 maxGap 排都不是時,下一排一定是。
+ * 早於第一段的回合沒有稀疏排。
  */
-export const SPARSE_ROW = { fromRound: 20, chance: 0.2, maxGap: 4, blocks: 2 } as const;
+export const SPARSE_ROWS = [
+  { fromRound: 20, chance: 0.2, maxGap: 4 },
+  { fromRound: 100, chance: 0.1, maxGap: 9 },
+] as const;
+/** 平衡:稀疏排的方塊數量 */
+export const SPARSE_ROW_BLOCKS = 2;
 /** 平衡:方塊基礎血量 = 回合數 × 此值 */
 export const BLOCK_HP_PER_ROUND = 1;
 /** 平衡:超過這個回合後,血量改用下面的分級倍率 */

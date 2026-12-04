@@ -12,7 +12,8 @@ import {
   GRID_TOP,
   LATE_HP_START_ROUND,
   LATE_HP_TIERS,
-  SPARSE_ROW,
+  SPARSE_ROW_BLOCKS,
+  SPARSE_ROWS,
 } from './config';
 import { itemSpecForRound } from './ballTypes';
 import { createItem, moveItemDown, type Item } from './items';
@@ -68,25 +69,41 @@ function lateMultiplier(): number {
   return tier.min + Math.random() * (tier.max - tier.min);
 }
 
+/** 分段設定中,回合數 >= fromRound 的最後一段 */
+function tierForRound<T extends { fromRound: number }>(
+  tiers: readonly T[],
+  round: number,
+): T | undefined {
+  let found: T | undefined;
+  for (const tier of tiers) if (round >= tier.fromRound) found = tier;
+  return found;
+}
+
 /** 決定這一排是不是稀疏排,並更新計數 */
 function takeSparseRow(board: Board, round: number): boolean {
-  if (round < SPARSE_ROW.fromRound) return false;
-  const sparse = board.rowsSinceSparse >= SPARSE_ROW.maxGap || Math.random() < SPARSE_ROW.chance;
+  const rule = tierForRound(SPARSE_ROWS, round);
+  if (!rule) return false;
+  const sparse = board.rowsSinceSparse >= rule.maxGap || Math.random() < rule.chance;
   board.rowsSinceSparse = sparse ? 0 : board.rowsSinceSparse + 1;
   return sparse;
 }
 
+/** 依該段的權重抽出一般排的方塊數量 */
 function blockCount(round: number): number {
-  let range: (typeof BLOCKS_PER_ROW)[number] = BLOCKS_PER_ROW[0];
-  for (const tier of BLOCKS_PER_ROW) if (round >= tier.fromRound) range = tier;
-  return range.min + Math.floor(Math.random() * (range.max - range.min + 1));
+  const { min, weights } = tierForRound(BLOCKS_PER_ROW, round) ?? BLOCKS_PER_ROW[0];
+  let total = 0;
+  for (const weight of weights) total += weight;
+  let roll = Math.random() * total;
+  let extra = 0;
+  while (extra < weights.length - 1 && roll >= weights[extra]) roll -= weights[extra++];
+  return min + extra;
 }
 
 /** 在最上方新增一排:一格固定是加球道具(特效回合改為特效「+」),方塊隨機分布在其餘格子 */
 export function spawnRow(board: Board, round: number): void {
   const itemColumn = Math.floor(Math.random() * GRID_COLUMNS);
   let cellsLeft = GRID_COLUMNS - 1;
-  const wanted = takeSparseRow(board, round) ? SPARSE_ROW.blocks : blockCount(round);
+  const wanted = takeSparseRow(board, round) ? SPARSE_ROW_BLOCKS : blockCount(round);
   let blocksLeft = Math.min(wanted, cellsLeft);
   for (let column = 0; column < GRID_COLUMNS; column++) {
     if (column === itemColumn) {
